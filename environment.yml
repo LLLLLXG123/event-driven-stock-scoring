@@ -1,0 +1,9 @@
+name: securities
+channels:
+  - conda-forge
+dependencies:
+  - python=3.11
+  - pip
+  # 具体依赖统一在 requirements.txt 里维护，这里只让 pip 去读它，避免两份清单不一致
+  - pip:
+      - -r requirements.txt
