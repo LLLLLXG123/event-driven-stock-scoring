@@ -1,0 +1,7 @@
+akshare>=1.12
+pandas>=2.0
+PyYAML>=6.0
+openai>=1.0
+python-dotenv>=1.0
+streamlit>=1.30
+pytest>=8.0
