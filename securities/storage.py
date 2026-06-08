@@ -1,0 +1,93 @@
+import json
+import sqlite3
+from typing import List, Optional
+
+from securities.models import NewsEvent, Analysis
+
+
+class Storage:
+    def __init__(self, path: str = "securities.db"):
+        self.path = path
+
+    def _conn(self):
+        conn = sqlite3.connect(self.path)
+        conn.row_factory = sqlite3.Row
+        return conn
+
+    def init_db(self):
+        with self._conn() as c:
+            c.execute("""
+                CREATE TABLE IF NOT EXISTS events (
+                    id INTEGER PRIMARY KEY AUTOINCREMENT,
+                    title TEXT, content TEXT, source TEXT, url TEXT,
+                    publish_time TEXT, fetched_at TEXT, score REAL,
+                    UNIQUE(title, url)
+                )
+            """)
+            c.execute("""
+                CREATE TABLE IF NOT EXISTS analyses (
+                    id INTEGER PRIMARY KEY AUTOINCREMENT,
+                    event_id INTEGER, event_type TEXT, industry_chain TEXT,
+                    beneficiaries TEXT, losers TEXT,
+                    short_term_score REAL, long_term_score REAL,
+                    confidence REAL, raw_llm TEXT, created_at TEXT,
+                    UNIQUE(event_id)
+                )
+            """)
+
+    def save_events(self, events: List[NewsEvent]):
+        with self._conn() as c:
+            for e in events:
+                c.execute("""
+                    INSERT OR IGNORE INTO events
+                    (title, content, source, url, publish_time, fetched_at, score)
+                    VALUES (?,?,?,?,?,?,?)
+                """, (e.title, e.content, e.source, e.url,
+                      e.publish_time, e.fetched_at, e.score))
+
+    def get_events(self, limit: int = 100) -> List[NewsEvent]:
+        with self._conn() as c:
+            rows = c.execute(
+                "SELECT * FROM events ORDER BY score DESC, publish_time DESC LIMIT ?",
+                (limit,),
+            ).fetchall()
+        return [self._row_to_event(r) for r in rows]
+
+    def save_analysis(self, a: Analysis):
+        with self._conn() as c:
+            c.execute("""
+                INSERT OR REPLACE INTO analyses
+                (event_id, event_type, industry_chain, beneficiaries, losers,
+                 short_term_score, long_term_score, confidence, raw_llm, created_at)
+                VALUES (?,?,?,?,?,?,?,?,?,?)
+            """, (a.event_id, a.event_type, a.industry_chain,
+                  json.dumps(a.beneficiaries, ensure_ascii=False),
+                  json.dumps(a.losers, ensure_ascii=False),
+                  a.short_term_score, a.long_term_score, a.confidence,
+                  a.raw_llm, a.created_at))
+
+    def get_analysis_for_event(self, event_id: int) -> Optional[Analysis]:
+        with self._conn() as c:
+            r = c.execute(
+                "SELECT * FROM analyses WHERE event_id=?", (event_id,)
+            ).fetchone()
+        if r is None:
+            return None
+        return Analysis(
+            id=r["id"], event_id=r["event_id"], event_type=r["event_type"],
+            industry_chain=r["industry_chain"],
+            beneficiaries=json.loads(r["beneficiaries"]),
+            losers=json.loads(r["losers"]),
+            short_term_score=r["short_term_score"],
+            long_term_score=r["long_term_score"],
+            confidence=r["confidence"], raw_llm=r["raw_llm"],
+            created_at=r["created_at"],
+        )
+
+    @staticmethod
+    def _row_to_event(r) -> NewsEvent:
+        return NewsEvent(
+            id=r["id"], title=r["title"], content=r["content"],
+            source=r["source"], url=r["url"], publish_time=r["publish_time"],
+            fetched_at=r["fetched_at"], score=r["score"],
+        )
