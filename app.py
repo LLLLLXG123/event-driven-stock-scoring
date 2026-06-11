@@ -82,8 +82,12 @@ def cn_table(rows):
     ]
 
 
-def select_event(event_id):
-    st.session_state.selected_id = event_id
+def toggle_event(event_id):
+    """严格单开：再点当前条收起，点其他条切换。"""
+    if st.session_state.expanded_id == event_id:
+        st.session_state.expanded_id = None
+    else:
+        st.session_state.expanded_id = event_id
 
 
 def render_detail(event, container):
@@ -162,32 +166,23 @@ if not events:
 # 已生成深度解析的事件 id 集合
 analyzed_ids = {e.id for e in events if db.get_analysis_for_event(e.id) is not None}
 
-# 默认选中第一条（权重最高）
-if "selected_id" not in st.session_state:
-    st.session_state.selected_id = events[0].id
+if "expanded_id" not in st.session_state:
+    st.session_state.expanded_id = None
 
-# ---------- 左右分栏：左榜单 / 右详情，点击不跳页 ----------
-left, right = st.columns([2, 3], gap="large")
-
-with left:
-    st.subheader("事件榜单")
-    st.caption("按影响权重排序，点击查看右侧详情")
-    list_box = st.container(height=620)
-    with list_box:
-        for e in events:
-            flame = "🔥 " if e.score >= 7 else ""
-            robot = " 🤖" if e.id in analyzed_ids else ""
-            btn_type = "primary" if e.id == st.session_state.selected_id else "secondary"
-            st.button(
-                f"{flame}[{e.score:.1f}] {e.title}{robot}",
-                key=f"ev_{e.id}",
-                type=btn_type,
-                use_container_width=True,
-                on_click=select_event,
-                args=(e.id,),
-            )
-            st.caption(f"{e.source} · {e.publish_time}")
-
-# 找当前选中的事件（若数据刷新后 id 失效，回退到第一条）
-current = next((e for e in events if e.id == st.session_state.selected_id), events[0])
-render_detail(current, right)
+# ---------- 单列手风琴：点卡片头展开详情，再点收起 ----------
+for e in events:
+    expanded = e.id == st.session_state.expanded_id
+    meta = f"{e.source} · {e.publish_time} · 权重 {e.score:.1f}"
+    if e.id in analyzed_ids:
+        meta += " · :blue[已解析]"
+    st.button(
+        e.title,
+        key=f"ev_{e.id}",
+        type="primary" if expanded else "secondary",
+        use_container_width=True,
+        on_click=toggle_event,
+        args=(e.id,),
+    )
+    st.caption(meta)
+    if expanded:
+        render_detail(e, st.container(border=True))
