@@ -9,14 +9,32 @@ db.init_db()
 # ---------- 全局样式：统一色板，集中管理 ----------
 THEME_CSS = """
 <style>
+/* 内容区收窄为阅读栏：限制最大宽度并水平居中，避免长条框横贯全屏 */
+div[data-testid="stMainBlockContainer"], .main .block-container {
+    max-width: 920px;
+    margin: 0 auto;
+}
 /* 事件卡片头：未展开 = 白底细灰框；展开(primary) = 浅蓝底 + 左侧4px蓝线 */
+div.stButton { margin-top: 14px; }
 div.stButton > button {
     text-align: left;
     justify-content: flex-start;
     border-radius: 8px;
     font-weight: 500;
     color: #202124;
+    padding: 0.7rem 1.1rem;
 }
+/* 标题文字：左对齐（覆盖内层容器的居中）+ 放大字号 */
+div.stButton > button div[data-testid="stMarkdownContainer"] {
+    width: 100%;
+    text-align: left;
+}
+div.stButton > button p {
+    text-align: left;
+    font-size: 1.05rem;
+}
+/* 卡片下方的来源/时间元信息：稍放大，并与下一张卡片拉开距离 */
+div[data-testid="stCaptionContainer"] p { font-size: 0.85rem; }
 div.stButton > button[kind="secondary"] {
     background: #FFFFFF;
     border: 1px solid #DADCE0;
