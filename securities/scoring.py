@@ -1,21 +1,43 @@
-from typing import List, Dict, Any
+from typing import Any, Dict, List, Tuple
 
 from securities.models import NewsEvent
 
-
-def score_event(event: NewsEvent, config: Dict[str, Any]) -> float:
-    score = float(config.get("base_score", 1.0))
-    score += float(config.get("source_weights", {}).get(event.source, 0.0))
-    text = f"{event.title} {event.content}"
-    for kw, w in config.get("keyword_weights", {}).items():
-        if kw in text:
-            score += float(w)
-    return score
+# 仅正文命中的折扣：正文长、杂词多，命中可信度低于标题
+CONTENT_DISCOUNT = 0.6
+SCALE = 10  # 总分满分
 
 
-def rank_events(events: List[NewsEvent], config: Dict[str, Any]) -> List[NewsEvent]:
+def score_event(event: NewsEvent, kb: Dict[str, Any]) -> Tuple[float, Dict[str, Dict]]:
+    """分维度打分：每维度取最高有效命中档，加权求和归一到 0~SCALE。
+
+    返回 (总分, 证据链)。证据链结构见设计文档 §5。
+    """
+    total = 0.0
+    evidence: Dict[str, Dict] = {}
+    for key, dim in kb["dimensions"].items():
+        best = None  # (有效档分, 词, 档名, 位置)
+        for tier in dim["tiers"]:
+            for w in tier["words"]:
+                if w in event.title:
+                    cand = (float(tier["score"]), w, tier["name"], "标题")
+                elif w in event.content:
+                    cand = (float(tier["score"]) * CONTENT_DISCOUNT, w, tier["name"], "正文")
+                else:
+                    continue
+                if best is None or cand[0] > best[0]:
+                    best = cand
+        if best is None:
+            continue
+        max_score = max(float(t["score"]) for t in dim["tiers"])
+        total += float(dim["weight"]) * best[0] / max_score
+        evidence[key] = {"label": dim["label"], "word": best[1], "tier": best[2],
+                         "where": best[3], "sub_score": round(best[0], 2)}
+    return round(total * SCALE, 2), evidence
+
+
+def rank_events(events: List[NewsEvent], kb: Dict[str, Any]) -> List[NewsEvent]:
     for e in events:
-        e.score = score_event(e, config)
+        e.score, e.score_detail = score_event(e, kb)
     return sorted(events, key=lambda e: e.score, reverse=True)
 
 
