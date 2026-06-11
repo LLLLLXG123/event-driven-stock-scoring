@@ -43,6 +43,8 @@ def validate_knowledge_base(kb: Dict[str, Any]) -> None:
             for field in ("name", "score", "words"):
                 if field not in tier:
                     raise ValueError(f"维度 {key} 档位缺少字段 {field}")
+            if not tier["words"]:
+                raise ValueError(f"维度 {key} 档位 {tier['name']} 的词表为空")
         total_w += float(dim["weight"])
     if abs(total_w - 1.0) > 1e-6:
         raise ValueError(f"维度权重之和应为 1.0，当前 {total_w}")

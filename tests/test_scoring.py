@@ -1,8 +1,15 @@
 import copy
-import pytest
-from securities.models import NewsEvent
-from securities.scoring import score_event, rank_events
+import pathlib
 
+import pytest
+
+from securities.models import NewsEvent
+from securities.scoring import (score_event, rank_events,
+                                load_knowledge_base, validate_knowledge_base)
+
+# 锚定到项目根，pytest 在任意目录下跑都能找到词库
+KB_PATH = str(pathlib.Path(__file__).resolve().parent.parent
+              / "config" / "knowledge_base.yaml")
 
 CONFIG = {
     "base_score": 1.0,
@@ -36,25 +43,36 @@ def test_rank_sorts_desc_and_sets_score_field():
     assert ranked[0].score >= ranked[1].score >= ranked[2].score
 
 
-from securities.scoring import load_knowledge_base, validate_knowledge_base
-
-
 def test_load_real_knowledge_base():
-    kb = load_knowledge_base("config/knowledge_base.yaml")
+    kb = load_knowledge_base(KB_PATH)
     assert "entity_level" in kb["dimensions"]
     weights = sum(d["weight"] for d in kb["dimensions"].values())
     assert abs(weights - 1.0) < 1e-6
 
 
 def test_validate_rejects_bad_weight_sum():
-    kb = copy.deepcopy(load_knowledge_base("config/knowledge_base.yaml"))
+    kb = copy.deepcopy(load_knowledge_base(KB_PATH))
     kb["dimensions"]["entity_level"]["weight"] = 0.9
     with pytest.raises(ValueError):
         validate_knowledge_base(kb)
 
 
 def test_validate_rejects_missing_tiers():
-    kb = copy.deepcopy(load_knowledge_base("config/knowledge_base.yaml"))
+    kb = copy.deepcopy(load_knowledge_base(KB_PATH))
     kb["dimensions"]["entity_level"]["tiers"] = []
+    with pytest.raises(ValueError):
+        validate_knowledge_base(kb)
+
+
+def test_validate_rejects_missing_tier_field():
+    kb = copy.deepcopy(load_knowledge_base(KB_PATH))
+    del kb["dimensions"]["entity_level"]["tiers"][0]["score"]
+    with pytest.raises(ValueError):
+        validate_knowledge_base(kb)
+
+
+def test_validate_rejects_empty_words():
+    kb = copy.deepcopy(load_knowledge_base(KB_PATH))
+    kb["dimensions"]["entity_level"]["tiers"][0]["words"] = []
     with pytest.raises(ValueError):
         validate_knowledge_base(kb)
