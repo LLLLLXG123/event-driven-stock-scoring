@@ -93,19 +93,21 @@ def metric_cards_html(analysis) -> str:
     s_label, s_cls = direction_info(analysis.short_term_score)
     l_label, l_cls = direction_info(analysis.long_term_score)
     conf = min(max(analysis.confidence, 0.0), 1.0)
+    s_hint = analysis.short_term_reason or "未来约 1–5 个交易日，-5 ~ +5"
+    l_hint = analysis.long_term_reason or "行业/公司基本面与中长期趋势，-5 ~ +5"
     return f"""
 <div class="metric-row">
   <div class="metric-card">
     <div class="label">短期情绪</div>
     <div class="value {s_cls}">{analysis.short_term_score:+.1f}</div>
     <div class="tag">{s_label}</div>
-    <div class="hint">未来约 1–5 个交易日，-5 ~ +5</div>
+    <div class="hint">{s_hint}</div>
   </div>
   <div class="metric-card">
     <div class="label">长期趋势</div>
     <div class="value {l_cls}">{analysis.long_term_score:+.1f}</div>
     <div class="tag">{l_label}</div>
-    <div class="hint">行业/公司基本面与中长期趋势，-5 ~ +5</div>
+    <div class="hint">{l_hint}</div>
   </div>
   <div class="metric-card">
     <div class="label">置信度</div>
@@ -143,6 +145,11 @@ def render_detail(event, container):
         if event.url:
             top += f" · [查看原文 ↗]({event.url})"
         st.markdown(top)
+        if event.score_detail:
+            basis = "；".join(
+                f"{v['label']}·{v['tier']}（{v['word']}）"
+                for v in event.score_detail.values())
+            st.caption(f"评分依据：{basis}")
         with st.expander("新闻原文", expanded=False):
             st.write(event.content)
 
