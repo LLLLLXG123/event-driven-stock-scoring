@@ -84,4 +84,6 @@ def test_init_db_migrates_old_schema(tmp_path):
     db.init_db()
     db.save_events([NewsEvent(title="迁移测试", content="", source="东方财富",
                               url="u3", publish_time="t", fetched_at="t2")])
-    assert db.get_events()[0].title == "迁移测试"
+    got = db.get_events()[0]
+    assert got.title == "迁移测试"
+    assert got.score_detail is None  # 新列已补上且可读

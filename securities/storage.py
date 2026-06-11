@@ -38,6 +38,8 @@ class Storage:
 
     @staticmethod
     def _ensure_column(c, table: str, col: str, decl: str):
+        # 仅供内部用常量调用；PRAGMA/ALTER 不支持占位符，故强制纯标识符
+        assert table.isidentifier() and col.isidentifier()
         cols = [row[1] for row in c.execute(f"PRAGMA table_info({table})").fetchall()]
         if col not in cols:
             c.execute(f"ALTER TABLE {table} ADD COLUMN {col} {decl}")
