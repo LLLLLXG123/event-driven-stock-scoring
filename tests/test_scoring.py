@@ -1,3 +1,5 @@
+import copy
+import pytest
 from securities.models import NewsEvent
 from securities.scoring import score_event, rank_events
 
@@ -32,3 +34,27 @@ def test_rank_sorts_desc_and_sets_score_field():
     assert ranked[0].title == "降准利好"
     assert ranked[0].score == 5.0      # 1+3+1
     assert ranked[0].score >= ranked[1].score >= ranked[2].score
+
+
+from securities.scoring import load_knowledge_base, validate_knowledge_base
+
+
+def test_load_real_knowledge_base():
+    kb = load_knowledge_base("config/knowledge_base.yaml")
+    assert "entity_level" in kb["dimensions"]
+    weights = sum(d["weight"] for d in kb["dimensions"].values())
+    assert abs(weights - 1.0) < 1e-6
+
+
+def test_validate_rejects_bad_weight_sum():
+    kb = copy.deepcopy(load_knowledge_base("config/knowledge_base.yaml"))
+    kb["dimensions"]["entity_level"]["weight"] = 0.9
+    with pytest.raises(ValueError):
+        validate_knowledge_base(kb)
+
+
+def test_validate_rejects_missing_tiers():
+    kb = copy.deepcopy(load_knowledge_base("config/knowledge_base.yaml"))
+    kb["dimensions"]["entity_level"]["tiers"] = []
+    with pytest.raises(ValueError):
+        validate_knowledge_base(kb)

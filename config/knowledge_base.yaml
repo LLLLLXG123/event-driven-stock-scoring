@@ -1,0 +1,72 @@
+# 评分 v2 知识库：维度 × 档位 × 词表。
+# 同一维度内取最高命中档（不叠加）；标题命中计满档，仅正文命中打 0.6 折。
+# 词表可由 scripts/expand_knowledge_base.py 用 DeepSeek 扩展（生成+回判两轮一致才收录）。
+# 设计依据见 docs/2026-06-12-评分体系v2-知识库分维度打分-设计.md
+dimensions:
+  entity_level:
+    label: 主体层级
+    weight: 0.30
+    tiers:
+      - name: 国家核心
+        score: 3.0
+        words: [国务院, 国常会, 中共中央, 中央政治局, 中国人民银行, 央行, 证监会, 财政部, 发改委, 国家发改委]
+      - name: 部委省级
+        score: 2.0
+        words: [工信部, 商务部, 农业农村部, 交通运输部, 住建部, 国资委, 税务总局, 海关总署, 金融监管总局, 上交所, 深交所, 北交所, 省政府, 省委]
+      - name: 地方行业
+        score: 1.0
+        words: [市政府, 市委, 行业协会, 中汽协, 中钢协]
+      - name: 机构个人
+        score: 0.5
+        words: [券商, 研报, 分析师, 专家, 经济学家, 首席]
+  action_strength:
+    label: 动作强度
+    weight: 0.30
+    tiers:
+      - name: 正式生效
+        score: 3.0
+        words: [审议通过, 正式发布, 印发, 签署, 实施, 落地, 批复, 颁布, 施行]
+      - name: 强力推进
+        score: 2.0
+        words: [部署, 决定, 明确, 启动, 下达, 出台, 要求]
+      - name: 意向探索
+        score: 1.5
+        words: [征求意见, 拟, 计划, 研究, 探索, 试点, 酝酿]
+      - name: 鼓励引导
+        score: 1.0
+        words: [鼓励, 支持, 引导, 倡导, 推动, 促进]
+      - name: 传闻观点
+        score: 0.5
+        words: [传闻, 媒体称, 知情人士, 消息人士, 或将, 预计, 建议, 呼吁]
+  event_type:
+    label: 事件类型
+    weight: 0.25
+    tiers:
+      - name: 货币政策
+        score: 3.0
+        words: [降准, 降息, 加息, LPR, MLF, 逆回购, 货币政策]
+      - name: 财政产业政策
+        score: 2.5
+        words: [减税, 降费, 补贴, 专项债, 财政政策, 产业政策, 规划, 改革]
+      - name: 行业供需贸易
+        score: 2.0
+        words: [关税, 涨价, 提价, 限产, 减产, 出口管制, 反倾销, 制裁]
+      - name: 公司重大事项
+        score: 1.5
+        words: [并购, 重组, 回购, 退市, 立案调查, 借壳, 股权转让]
+      - name: 业绩经营
+        score: 1.0
+        words: [业绩, 净利润, 预增, 预亏, 中标, 订单]
+  impact_scope:
+    label: 影响范围
+    weight: 0.15
+    tiers:
+      - name: 全市场宏观
+        score: 2.0
+        words: [A股, 股市, 宏观, 汇率, 利率, 全国, CPI, GDP, PMI]
+      - name: 行业板块
+        score: 1.0
+        words: [行业, 板块, 产业链, 领域, 产业]
+      - name: 个股
+        score: 0.5
+        words: [公司, 股份, 集团]
