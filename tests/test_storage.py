@@ -87,3 +87,17 @@ def test_init_db_migrates_old_schema(tmp_path):
     got = db.get_events()[0]
     assert got.title == "迁移测试"
     assert got.score_detail is None  # 新列已补上且可读
+
+
+def test_analysis_reasons_roundtrip(tmp_path):
+    db = Storage(str(tmp_path / "t.db"))
+    db.init_db()
+    a = Analysis(event_id=1, event_type="货币政策", industry_chain="A→B",
+                 beneficiaries=[], losers=[], short_term_score=3.0,
+                 long_term_score=1.0, confidence=0.8, raw_llm="{}",
+                 created_at="2026-06-12T10:00:00",
+                 short_term_reason="流动性宽松", long_term_reason="影响有限")
+    db.save_analysis(a)
+    got = db.get_analysis_for_event(1)
+    assert got.short_term_reason == "流动性宽松"
+    assert got.long_term_reason == "影响有限"

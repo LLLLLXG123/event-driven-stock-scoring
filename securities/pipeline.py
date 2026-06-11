@@ -17,7 +17,7 @@ def run_pipeline(raw_events: List[NewsEvent], db: Storage, llm,
     for event in stored[:top_n]:
         if db.get_analysis_for_event(event.id) is not None:
             continue
-        analysis = analyze_event(event, llm)
+        analysis = analyze_event(event, llm, evidence=event.score_detail)
         db.save_analysis(analysis)
 
 

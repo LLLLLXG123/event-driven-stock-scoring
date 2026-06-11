@@ -27,4 +27,6 @@ class Analysis:
     confidence: float                     # 0..1
     raw_llm: str
     created_at: str
+    short_term_reason: str = ""           # AI 对短期分的一句话理由
+    long_term_reason: str = ""            # AI 对长期分的一句话理由
     id: Optional[int] = None

@@ -35,6 +35,8 @@ class Storage:
                 )
             """)
             self._ensure_column(c, "events", "score_detail", "TEXT")
+            self._ensure_column(c, "analyses", "short_term_reason", "TEXT")
+            self._ensure_column(c, "analyses", "long_term_reason", "TEXT")
 
     @staticmethod
     def _ensure_column(c, table: str, col: str, decl: str):
@@ -68,12 +70,14 @@ class Storage:
             c.execute("""
                 INSERT OR REPLACE INTO analyses
                 (event_id, event_type, industry_chain, beneficiaries, losers,
-                 short_term_score, long_term_score, confidence, raw_llm, created_at)
-                VALUES (?,?,?,?,?,?,?,?,?,?)
+                 short_term_score, long_term_score, confidence,
+                 short_term_reason, long_term_reason, raw_llm, created_at)
+                VALUES (?,?,?,?,?,?,?,?,?,?,?,?)
             """, (a.event_id, a.event_type, a.industry_chain,
                   json.dumps(a.beneficiaries, ensure_ascii=False),
                   json.dumps(a.losers, ensure_ascii=False),
                   a.short_term_score, a.long_term_score, a.confidence,
+                  a.short_term_reason, a.long_term_reason,
                   a.raw_llm, a.created_at))
 
     def get_analysis_for_event(self, event_id: int) -> Optional[Analysis]:
@@ -92,6 +96,10 @@ class Storage:
             long_term_score=r["long_term_score"],
             confidence=r["confidence"], raw_llm=r["raw_llm"],
             created_at=r["created_at"],
+            short_term_reason=(r["short_term_reason"] or "")
+                if "short_term_reason" in r.keys() else "",
+            long_term_reason=(r["long_term_reason"] or "")
+                if "long_term_reason" in r.keys() else "",
         )
 
     @staticmethod
