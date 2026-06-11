@@ -61,13 +61,41 @@ st.markdown(THEME_CSS, unsafe_allow_html=True)
 
 
 # ---------- 小工具 ----------
-def direction_tag(score: float) -> str:
-    """把 -5~+5 的分数翻译成带颜色的利好/利空标签。"""
+def direction_info(score: float):
+    """把 -5~+5 的分数翻译成 (文字标注, CSS 类名)。"""
     if score >= 2:
-        return "🟢 **偏利好**"
+        return "偏利好", "pos"
     if score <= -2:
-        return "🔴 **偏利空**"
-    return "⚪ **中性/影响有限**"
+        return "偏利空", "neg"
+    return "中性/影响有限", "neu"
+
+
+def metric_cards_html(analysis) -> str:
+    """三个紧凑指标卡片：大号数字着色 + 方向标注 + 浅灰说明。"""
+    s_label, s_cls = direction_info(analysis.short_term_score)
+    l_label, l_cls = direction_info(analysis.long_term_score)
+    conf = min(max(analysis.confidence, 0.0), 1.0)
+    return f"""
+<div class="metric-row">
+  <div class="metric-card">
+    <div class="label">短期情绪</div>
+    <div class="value {s_cls}">{analysis.short_term_score:+.1f}</div>
+    <div class="tag">{s_label}</div>
+    <div class="hint">未来约 1–5 个交易日，-5 ~ +5</div>
+  </div>
+  <div class="metric-card">
+    <div class="label">长期趋势</div>
+    <div class="value {l_cls}">{analysis.long_term_score:+.1f}</div>
+    <div class="tag">{l_label}</div>
+    <div class="hint">行业/公司基本面与中长期趋势，-5 ~ +5</div>
+  </div>
+  <div class="metric-card">
+    <div class="label">置信度</div>
+    <div class="value">{conf:.0%}</div>
+    <div class="tag">模型判断把握程度</div>
+    <div class="hint">0% ~ 100%，越高逻辑越确定</div>
+  </div>
+</div>"""
 
 
 def cn_table(rows):
@@ -91,53 +119,38 @@ def toggle_event(event_id):
 
 
 def render_detail(event, container):
-    """在右侧栏渲染单个事件的详情。"""
+    """在卡片下方的容器里渲染事件详情。"""
     with container:
-        st.header(event.title)
-        st.caption(f"{event.source} · {event.publish_time} · 权重 {event.score:.1f}")
+        top = f"{event.source} · {event.publish_time} · 权重 {event.score:.1f}"
         if event.url:
-            st.markdown(f"[查看原文 ↗]({event.url})")
-        with st.expander("展开新闻原文", expanded=False):
+            top += f" · [查看原文 ↗]({event.url})"
+        st.markdown(top)
+        with st.expander("新闻原文", expanded=False):
             st.write(event.content)
-        st.divider()
 
         analysis = db.get_analysis_for_event(event.id)
         if analysis is None:
-            st.info("该事件不在 Top N，暂未生成深度解析。"
-                    "可在 `config/scoring.yaml` 调大 `top_n` 后重跑流水线。")
+            st.caption("该事件不在 Top N，暂未生成深度解析。"
+                       "可在 `config/scoring.yaml` 调大 `top_n` 后重跑流水线。")
             return
 
-        st.subheader("📊 影响评分")
-        c1, c2, c3 = st.columns(3)
-        c1.metric("短期情绪", f"{analysis.short_term_score:+.1f}",
-                  help="对未来约 1–5 个交易日情绪面的影响，范围 -5（利空）~ +5（利好）。")
-        c2.metric("长期趋势", f"{analysis.long_term_score:+.1f}",
-                  help="对行业/公司基本面与中长期趋势的影响，范围 -5 ~ +5。")
-        c3.metric("置信度", f"{analysis.confidence:.0%}",
-                  help="模型对本次判断的把握程度，越高代表逻辑越确定。")
-        t1, t2 = st.columns(2)
-        t1.markdown(f"短期：{direction_tag(analysis.short_term_score)}　"
-                    f"长期：{direction_tag(analysis.long_term_score)}")
-        t2.progress(min(max(analysis.confidence, 0.0), 1.0),
-                    text=f"置信度 {analysis.confidence:.0%}")
-        st.divider()
+        st.markdown(metric_cards_html(analysis), unsafe_allow_html=True)
 
         d1, d2 = st.columns(2)
         with d1:
-            st.subheader("事件类型")
+            st.markdown("**事件类型**")
             st.write(analysis.event_type or "—")
         with d2:
-            st.subheader("受影响产业链")
+            st.markdown("**受影响产业链**")
             st.write(analysis.industry_chain or "—")
-        st.divider()
 
-        st.subheader("🟢 受益标的")
+        st.markdown("**受益标的**")
         if analysis.beneficiaries:
             st.table(cn_table(analysis.beneficiaries))
         else:
             st.write("—")
 
-        st.subheader("🔴 受损标的")
+        st.markdown("**受损标的**")
         if analysis.losers:
             st.table(cn_table(analysis.losers))
         else:
