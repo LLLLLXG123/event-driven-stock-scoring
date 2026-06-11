@@ -47,7 +47,8 @@ def test_full_title_hits_reach_ten():
 
 def test_dimension_takes_max_not_sum():
     score, _ = score_event(ev("国务院与央行联合表态"), KB)
-    assert score == 3.0  # 仅主体层级一个维度命中，两词不叠加
+    # 仅主体层级一个维度命中，两词不叠加：0.30 × (3.0/3.0) × 10 = 3.0
+    assert score == 3.0
 
 
 def test_content_hit_discounted():
@@ -57,9 +58,16 @@ def test_content_hit_discounted():
 
 
 def test_title_beats_higher_tier_in_content_only_by_effective_score():
-    # 标题命中低档(专家0.5满分计0.5/3)，正文命中高档(国务院3.0打折计1.8/3)，取有效分高者
+    # 比较的是原始有效分：标题"专家" effective=0.5，正文"国务院" effective=3.0×0.6=1.8，取高者
     _, evidence = score_event(ev("专家解读", "国务院印发文件"), KB)
     assert evidence["entity_level"]["word"] == "国务院"
+    assert evidence["entity_level"]["sub_score"] == 1.8  # 存的是折后有效分
+
+
+def test_same_word_in_title_and_content_counts_as_title():
+    _, evidence = score_event(ev("央行发声", "央行降准细节待定"), KB)
+    assert evidence["entity_level"]["where"] == "标题"
+    assert evidence["entity_level"]["sub_score"] == 3.0  # 不打正文折扣
 
 
 def test_no_hit_scores_zero():

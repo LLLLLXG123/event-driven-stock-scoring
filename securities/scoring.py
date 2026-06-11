@@ -25,6 +25,7 @@ def score_event(event: NewsEvent, kb: Dict[str, Any]) -> Tuple[float, Dict[str, 
                 else:
                     continue
                 if best is None or cand[0] > best[0]:
+                    # 同分时保留先遇到的词（同档词语义相当）
                     best = cand
         if best is None:
             continue
