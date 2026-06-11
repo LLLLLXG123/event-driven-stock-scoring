@@ -7,9 +7,9 @@ from securities.analysis import analyze_event
 
 
 def run_pipeline(raw_events: List[NewsEvent], db: Storage, llm,
-                 config: Dict[str, Any]) -> None:
-    """抓到的事件 → 打分 → 入库 → 对 Top N 中尚未解析的调 LLM 解析并入库。"""
-    ranked = rank_events(raw_events, config)
+                 config: Dict[str, Any], kb: Dict[str, Any]) -> None:
+    """抓到的事件 → v2 打分 → 入库 → 对 Top N 中尚未解析的调 LLM 解析并入库。"""
+    ranked = rank_events(raw_events, kb)
     db.save_events(ranked)
 
     stored = db.get_events()
@@ -31,12 +31,14 @@ def main():
     load_dotenv()
     with open("config/scoring.yaml", encoding="utf-8") as f:
         config = yaml.safe_load(f)
+    from securities.scoring import load_knowledge_base
+    kb = load_knowledge_base("config/knowledge_base.yaml")
 
     db = Storage("securities.db")
     db.init_db()
     llm = LLMClient()
     events = fetch_eastmoney()
-    run_pipeline(events, db, llm, config)
+    run_pipeline(events, db, llm, config, kb)
     print(f"完成：抓取 {len(events)} 条，已对 Top {config.get('top_n')} 解析。")
 
 

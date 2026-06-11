@@ -4,11 +4,24 @@ from securities.storage import Storage
 from securities.pipeline import run_pipeline
 
 
-CONFIG = {
-    "base_score": 1.0,
-    "source_weights": {"东方财富": 1.0},
-    "keyword_weights": {"降准": 3.0, "涨停": 1.0},
-    "top_n": 1,
+CONFIG = {"top_n": 1}
+
+KB = {
+    "dimensions": {
+        "entity_level": {"label": "主体层级", "weight": 0.30, "tiers": [
+            {"name": "国家核心", "score": 3.0, "words": ["国务院", "央行"]},
+        ]},
+        "action_strength": {"label": "动作强度", "weight": 0.30, "tiers": [
+            {"name": "正式生效", "score": 3.0, "words": ["降准"]},
+        ]},
+        "event_type": {"label": "事件类型", "weight": 0.25, "tiers": [
+            {"name": "货币政策", "score": 3.0, "words": ["降准"]},
+            {"name": "业绩经营", "score": 1.0, "words": ["涨停"]},
+        ]},
+        "impact_scope": {"label": "影响范围", "weight": 0.15, "tiers": [
+            {"name": "全市场宏观", "score": 2.0, "words": ["A股"]},
+        ]},
+    },
 }
 
 
@@ -36,7 +49,7 @@ def test_pipeline_scores_stores_and_analyzes_top_n(tmp_path):
     llm = FakeLLM()
     raw_events = [ev("降准利好"), ev("涨停潮"), ev("天气晴")]
 
-    run_pipeline(raw_events, db, llm, CONFIG)
+    run_pipeline(raw_events, db, llm, CONFIG, KB)
 
     assert len(db.get_events()) == 3
     assert llm.calls == 1
@@ -53,7 +66,7 @@ def test_pipeline_skips_already_analyzed(tmp_path):
     llm = FakeLLM()
     raw_events = [ev("降准利好")]
 
-    run_pipeline(raw_events, db, llm, CONFIG)
-    run_pipeline(raw_events, db, llm, CONFIG)
+    run_pipeline(raw_events, db, llm, CONFIG, KB)
+    run_pipeline(raw_events, db, llm, CONFIG, KB)
 
     assert llm.calls == 1
