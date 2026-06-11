@@ -44,3 +44,44 @@ def test_save_and_get_analysis(tmp_path):
     assert got is not None
     assert got.event_type == "货币政策"
     assert got.beneficiaries[0]["code"] == "600000"
+
+
+def test_score_detail_roundtrip(tmp_path):
+    db = Storage(str(tmp_path / "t.db"))
+    db.init_db()
+    e = NewsEvent(title="国务院印发规划", content="", source="东方财富", url="u1",
+                  publish_time="t", fetched_at="t2", score=9.0,
+                  score_detail={"entity_level": {"label": "主体层级", "word": "国务院",
+                                                 "tier": "国家核心", "where": "标题",
+                                                 "sub_score": 3.0}})
+    db.save_events([e])
+    got = db.get_events()[0]
+    assert got.score_detail["entity_level"]["word"] == "国务院"
+
+
+def test_score_detail_none_ok(tmp_path):
+    db = Storage(str(tmp_path / "t.db"))
+    db.init_db()
+    e = NewsEvent(title="无命中", content="", source="东方财富", url="u2",
+                  publish_time="t", fetched_at="t2")
+    db.save_events([e])
+    assert db.get_events()[0].score_detail is None
+
+
+def test_init_db_migrates_old_schema(tmp_path):
+    """旧库（无 score_detail 列）再次 init_db 后可正常读写。"""
+    import sqlite3
+    p = str(tmp_path / "old.db")
+    conn = sqlite3.connect(p)
+    conn.execute("""CREATE TABLE events (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        title TEXT, content TEXT, source TEXT, url TEXT,
+        publish_time TEXT, fetched_at TEXT, score REAL,
+        UNIQUE(title, url))""")
+    conn.commit()
+    conn.close()
+    db = Storage(p)
+    db.init_db()
+    db.save_events([NewsEvent(title="迁移测试", content="", source="东方财富",
+                              url="u3", publish_time="t", fetched_at="t2")])
+    assert db.get_events()[0].title == "迁移测试"

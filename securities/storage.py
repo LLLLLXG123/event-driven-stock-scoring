@@ -34,16 +34,24 @@ class Storage:
                     UNIQUE(event_id)
                 )
             """)
+            self._ensure_column(c, "events", "score_detail", "TEXT")
+
+    @staticmethod
+    def _ensure_column(c, table: str, col: str, decl: str):
+        cols = [row[1] for row in c.execute(f"PRAGMA table_info({table})").fetchall()]
+        if col not in cols:
+            c.execute(f"ALTER TABLE {table} ADD COLUMN {col} {decl}")
 
     def save_events(self, events: List[NewsEvent]):
         with self._conn() as c:
             for e in events:
                 c.execute("""
                     INSERT OR IGNORE INTO events
-                    (title, content, source, url, publish_time, fetched_at, score)
-                    VALUES (?,?,?,?,?,?,?)
+                    (title, content, source, url, publish_time, fetched_at, score, score_detail)
+                    VALUES (?,?,?,?,?,?,?,?)
                 """, (e.title, e.content, e.source, e.url,
-                      e.publish_time, e.fetched_at, e.score))
+                      e.publish_time, e.fetched_at, e.score,
+                      json.dumps(e.score_detail, ensure_ascii=False) if e.score_detail else None))
 
     def get_events(self, limit: int = 100) -> List[NewsEvent]:
         with self._conn() as c:
@@ -86,8 +94,10 @@ class Storage:
 
     @staticmethod
     def _row_to_event(r) -> NewsEvent:
+        detail = r["score_detail"] if "score_detail" in r.keys() else None
         return NewsEvent(
             id=r["id"], title=r["title"], content=r["content"],
             source=r["source"], url=r["url"], publish_time=r["publish_time"],
             fetched_at=r["fetched_at"], score=r["score"],
+            score_detail=json.loads(detail) if detail else None,
         )
