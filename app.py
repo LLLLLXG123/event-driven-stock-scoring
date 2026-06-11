@@ -2,9 +2,62 @@ import streamlit as st
 
 from securities.storage import Storage
 
-st.set_page_config(page_title="事件驱动选股", page_icon="📰", layout="wide")
+st.set_page_config(page_title="事件驱动选股", layout="wide")
 db = Storage("securities.db")
 db.init_db()
+
+# ---------- 全局样式：统一色板，集中管理 ----------
+THEME_CSS = """
+<style>
+/* 事件卡片头：未展开 = 白底细灰框；展开(primary) = 浅蓝底 + 左侧4px蓝线 */
+div.stButton > button {
+    text-align: left;
+    justify-content: flex-start;
+    border-radius: 8px;
+    font-weight: 500;
+    color: #202124;
+}
+div.stButton > button[kind="secondary"] {
+    background: #FFFFFF;
+    border: 1px solid #DADCE0;
+}
+div.stButton > button[kind="secondary"]:hover {
+    border-color: #1A73E8;
+    color: #1A73E8;
+}
+div.stButton > button[kind="primary"] {
+    background: #F0F4FA;
+    border: 1px solid #D2E3FC;
+    border-left: 4px solid #1A73E8;
+    color: #1A73E8;
+}
+div.stButton > button[kind="primary"]:hover,
+div.stButton > button[kind="primary"]:active,
+div.stButton > button[kind="primary"]:focus:not(:active) {
+    background: #F0F4FA;
+    border: 1px solid #D2E3FC;
+    border-left: 4px solid #1A73E8;
+    color: #1A73E8;
+}
+/* 三个紧凑指标卡片 */
+.metric-row { display: flex; gap: 12px; margin: 4px 0 16px 0; }
+.metric-card {
+    flex: 1;
+    background: #FFFFFF;
+    border: 1px solid #DADCE0;
+    border-radius: 8px;
+    padding: 14px 16px;
+}
+.metric-card .label { font-size: 0.8rem; color: #5F6368; }
+.metric-card .value { font-size: 1.6rem; font-weight: 700; margin: 2px 0; color: #202124; }
+.metric-card .value.pos { color: #1A73E8; }
+.metric-card .value.neg { color: #D93025; }
+.metric-card .value.neu { color: #5F6368; }
+.metric-card .tag  { font-size: 0.78rem; color: #5F6368; }
+.metric-card .hint { font-size: 0.72rem; color: #9AA0A6; margin-top: 6px; }
+</style>
+"""
+st.markdown(THEME_CSS, unsafe_allow_html=True)
 
 
 # ---------- 小工具 ----------
@@ -87,9 +140,8 @@ def render_detail(event, container):
             st.write("—")
 
 
-# ---------- 侧边栏：说明与图例 ----------
-with st.sidebar:
-    st.header("使用说明")
+# ---------- 顶部栏：左上角说明气泡 + 标题 ----------
+with st.popover("说明"):
     st.markdown(
         "- **权重**：事件重要性，由关键词+来源打分（见 `config/scoring.yaml`）。\n"
         "- **短期情绪**：对未来约 1–5 个交易日情绪面的影响，-5（利空）~ +5（利好）。\n"
@@ -97,11 +149,9 @@ with st.sidebar:
         "- **置信度**：模型对本次判断的把握，0%~100%。\n"
         "- 只有榜单 **Top N** 事件会调用 AI 生成深度解析。"
     )
-    st.divider()
     st.caption("更新数据：命令行运行 `python -m securities.pipeline`，再刷新本页。")
 
-
-st.title("📰 事件驱动股票影响分析")
+st.title("事件驱动股票影响分析")
 st.caption("仅供研究与决策参考，不构成投资建议。")
 
 events = db.get_events(limit=50)
