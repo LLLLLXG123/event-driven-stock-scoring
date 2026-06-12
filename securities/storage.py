@@ -102,6 +102,12 @@ class Storage:
                 if "long_term_reason" in r.keys() else "",
         )
 
+    def get_analyzed_ids(self) -> set:
+        """已有深度解析的事件 id 集合。一次查询，替代逐事件探测的 N+1。"""
+        with self._conn() as c:
+            rows = c.execute("SELECT event_id FROM analyses").fetchall()
+        return {r["event_id"] for r in rows}
+
     @staticmethod
     def _row_to_event(r) -> NewsEvent:
         detail = r["score_detail"] if "score_detail" in r.keys() else None

@@ -101,3 +101,23 @@ def test_analysis_reasons_roundtrip(tmp_path):
     got = db.get_analysis_for_event(1)
     assert got.short_term_reason == "流动性宽松"
     assert got.long_term_reason == "影响有限"
+
+
+def test_get_analyzed_ids(tmp_path):
+    db = Storage(str(tmp_path / "t.db"))
+    db.init_db()
+    db.save_events([make_event("A"), make_event("B")])
+    ids = [e.id for e in db.get_events()]
+    a = Analysis(
+        event_id=ids[0], event_type="货币政策", industry_chain="银行",
+        beneficiaries=[], losers=[], short_term_score=1.0, long_term_score=1.0,
+        confidence=0.5, raw_llm="{}", created_at="2026-06-12T10:00:00",
+    )
+    db.save_analysis(a)
+    assert db.get_analyzed_ids() == {ids[0]}
+
+
+def test_get_analyzed_ids_empty(tmp_path):
+    db = Storage(str(tmp_path / "t.db"))
+    db.init_db()
+    assert db.get_analyzed_ids() == set()
