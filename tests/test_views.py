@@ -112,3 +112,21 @@ def test_overview_empty_inputs():
     assert stats["total"] == 0
     assert stats["hot_chains"] == []
     assert stats["last_fetched"] is None
+
+
+def test_overview_none_fetched_at_skipped():
+    events = [make_event(id=1, fetched_at=None),
+              make_event(id=2, fetched_at="2026-06-12T10:00:00")]
+    stats = overview_stats(events, analyzed_ids=set(), analyses=[],
+                           today=date(2026, 6, 12))
+    assert stats["total"] == 2
+    assert stats["today_new"] == 1
+    assert stats["last_fetched"] == "2026-06-12T10:00:00"
+
+
+def test_overview_negative_score_clamped_to_bucket_zero():
+    events = [make_event(id=1, score=-1.5)]
+    stats = overview_stats(events, analyzed_ids=set(), analyses=[],
+                           today=date(2026, 6, 12))
+    assert stats["score_buckets"][0] == 1
+    assert stats["score_buckets"][10] == 0

@@ -2,7 +2,7 @@
 import re
 from collections import Counter
 from datetime import date
-from typing import Dict, List, Optional, Set, Tuple
+from typing import Any, Dict, List, Optional, Set, Tuple
 
 from securities.models import Analysis, NewsEvent
 
@@ -43,14 +43,17 @@ _CHAIN_SEP = re.compile(r"→|->|、|，|,")
 
 
 def overview_stats(events: List[NewsEvent], analyzed_ids: Set[int],
-                   analyses: List[Analysis], today: date) -> Dict:
+                   analyses: List[Analysis], today: date) -> Dict[str, Any]:
     """右栏概览。events/analyses 应是筛选后的结果，口径跟随筛选。"""
     buckets = [0] * 11
     today_new = 0
     last_fetched = None
     for e in events:
-        buckets[min(int(e.score), 10)] += 1
-        fetched = str(e.fetched_at)
+        buckets[max(0, min(int(e.score), 10))] += 1
+        fetched = e.fetched_at
+        if not fetched:  # None 或空串跳过 today_new 与 last_fetched 统计
+            continue
+        fetched = str(fetched)
         if fetched[:10] == today.isoformat():
             today_new += 1
         if last_fetched is None or fetched > last_fetched:
