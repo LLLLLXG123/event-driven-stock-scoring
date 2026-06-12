@@ -36,3 +36,36 @@ def _publish_date(publish_time: str) -> Optional[date]:
         return date.fromisoformat(str(publish_time)[:10])
     except ValueError:
         return None
+
+
+# 产业链字段里的分隔符：箭头（全角/ASCII）、顿号、逗号
+_CHAIN_SEP = re.compile(r"→|->|、|，|,")
+
+
+def overview_stats(events: List[NewsEvent], analyzed_ids: Set[int],
+                   analyses: List[Analysis], today: date) -> Dict:
+    """右栏概览。events/analyses 应是筛选后的结果，口径跟随筛选。"""
+    buckets = [0] * 11
+    today_new = 0
+    last_fetched = None
+    for e in events:
+        buckets[min(int(e.score), 10)] += 1
+        fetched = str(e.fetched_at)
+        if fetched[:10] == today.isoformat():
+            today_new += 1
+        if last_fetched is None or fetched > last_fetched:
+            last_fetched = fetched
+    chains: Counter = Counter()
+    for a in analyses:
+        for part in _CHAIN_SEP.split(a.industry_chain or ""):
+            part = part.strip()
+            if part:
+                chains[part] += 1
+    return {
+        "total": len(events),
+        "analyzed": sum(1 for e in events if e.id in analyzed_ids),
+        "today_new": today_new,
+        "score_buckets": buckets,
+        "hot_chains": chains.most_common(5),
+        "last_fetched": last_fetched,
+    }

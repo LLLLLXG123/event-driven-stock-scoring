@@ -1,7 +1,7 @@
 from datetime import date
 
-from securities.models import NewsEvent
-from securities.views import filter_events
+from securities.models import Analysis, NewsEvent
+from securities.views import filter_events, overview_stats
 
 
 def make_event(id=1, title="央行降准", content="正文", score=5.0,
@@ -67,3 +67,48 @@ def test_filter_unparsable_publish_time_excluded_when_date_filter_active():
     got = filter_events(events, analyzed_ids=set(),
                         date_range=(date(2026, 6, 1), date(2026, 6, 30)))
     assert [e.id for e in got] == [2]
+
+
+def make_analysis(event_id=1, industry_chain="环保→新能源"):
+    return Analysis(
+        event_id=event_id, event_type="政策", industry_chain=industry_chain,
+        beneficiaries=[], losers=[], short_term_score=1.0, long_term_score=1.0,
+        confidence=0.5, raw_llm="{}", created_at="2026-06-12T10:00:00",
+    )
+
+
+def test_overview_counts_and_buckets():
+    events = [
+        make_event(id=1, score=8.08, fetched_at="2026-06-12T10:00:00"),
+        make_event(id=2, score=5.0, fetched_at="2026-06-11T10:00:00"),
+        make_event(id=3, score=0.0, fetched_at="2026-06-12T09:00:00"),
+    ]
+    stats = overview_stats(events, analyzed_ids={1}, analyses=[],
+                           today=date(2026, 6, 12))
+    assert stats["total"] == 3
+    assert stats["analyzed"] == 1
+    assert stats["today_new"] == 2
+    assert stats["score_buckets"][8] == 1   # 8.08 落在 8 分桶
+    assert stats["score_buckets"][5] == 1
+    assert stats["score_buckets"][0] == 1
+    assert stats["last_fetched"] == "2026-06-12T10:00:00"
+
+
+def test_overview_hot_chains_split_and_rank():
+    analyses = [
+        make_analysis(event_id=1, industry_chain="环保→新能源→绿色制造"),
+        make_analysis(event_id=2, industry_chain="新能源、锂电池"),
+        make_analysis(event_id=3, industry_chain="新能源 -> 光伏"),
+    ]
+    stats = overview_stats([], analyzed_ids=set(), analyses=analyses,
+                           today=date(2026, 6, 12))
+    assert stats["hot_chains"][0] == ("新能源", 3)
+    assert len(stats["hot_chains"]) <= 5
+
+
+def test_overview_empty_inputs():
+    stats = overview_stats([], analyzed_ids=set(), analyses=[],
+                           today=date(2026, 6, 12))
+    assert stats["total"] == 0
+    assert stats["hot_chains"] == []
+    assert stats["last_fetched"] is None
