@@ -1,4 +1,4 @@
-from securities.dedup import is_duplicate, normalize_title
+from securities.dedup import is_duplicate, normalize_title, dedup_events, merge_source
 from securities.models import NewsEvent
 
 
@@ -15,7 +15,6 @@ def test_normalize_title_strips_punct_space_and_case():
 
 
 def test_normalize_title_fullwidth_to_halfwidth():
-    assert normalize_title("ＧＤＰ增长５％") == normalize_title("GDP增长5%").replace("%", "")
     # 全角数字/字母经 NFKC 归一后与半角一致；百分号属标点被剔除
     assert normalize_title("ＧＤＰ增长５％") == "gdp增长5"
 
@@ -46,3 +45,43 @@ def test_is_duplicate_bad_publish_time_only_exact_path():
     a = ev("国常会审议通过美丽中国建设规划", publish_time="坏数据")
     b = ev('国常会审议通过《美丽中国建设"十五五"规划》')
     assert not is_duplicate(a, b)   # 日期无法辨认 → 不走相似度，只认精确匹配
+
+
+def test_merge_source_appends_without_repeat():
+    assert merge_source("东方财富", "财联社") == "东方财富/财联社"
+    assert merge_source("东方财富/财联社", "财联社") == "东方财富/财联社"
+    assert merge_source("", "新浪财经") == "新浪财经"
+
+
+def test_dedup_within_batch_keeps_earliest_and_merges_source():
+    early = ev("央行宣布全面降准0.5个百分点", source="财联社",
+               publish_time="2026-06-12 09:00:00", url="u1")
+    late = ev("央行宣布全面降准 0.5 个百分点！", source="东方财富",
+              publish_time="2026-06-12 09:05:00", url="u2")
+    kept, updates = dedup_events([late, early], existing=[])
+    assert len(kept) == 1
+    assert kept[0].url == "u1"                      # 保留发布更早的
+    assert kept[0].source == "财联社/东方财富"       # 保留者源名在前
+    assert updates == []
+
+
+def test_dedup_against_existing_drops_new_and_reports_update():
+    stored = ev('国常会审议通过《美丽中国建设"十五五"规划》',
+                source="东方财富", id=42)
+    new = ev("国常会审议通过美丽中国建设规划", source="财联社", url="u9")
+    kept, updates = dedup_events([new], existing=[stored])
+    assert kept == []                               # 与库内重复：保留库内条目
+    assert updates == [(42, "东方财富/财联社")]
+
+
+def test_dedup_against_existing_same_source_no_update():
+    stored = ev("央行降准", source="东方财富", id=7)
+    kept, updates = dedup_events([ev("央行降准", source="东方财富")],
+                                 existing=[stored])
+    assert kept == [] and updates == []
+
+
+def test_dedup_distinct_events_all_kept():
+    a, b = ev("央行降准", url="u1"), ev("某公司中标光伏项目", url="u2")
+    kept, updates = dedup_events([a, b], existing=[])
+    assert kept == [a, b] and updates == []

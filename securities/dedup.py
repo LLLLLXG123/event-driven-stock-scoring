@@ -17,7 +17,7 @@ _PUNCT = re.compile(r"[\s!-/:-@\[-`{-~。，、；：？！「」『』（）《
 
 
 def normalize_title(title: str) -> str:
-    """去标点与空格、全角转半角（NFKC）、转小写。"""
+    """去标点与空格、NFKC 归一（全角转半角、兼容分解如 ①→1）、转小写。"""
     t = unicodedata.normalize("NFKC", str(title))
     return _PUNCT.sub("", t).lower()
 
@@ -37,3 +37,50 @@ def _publish_date_str(e: NewsEvent) -> str:
     """publish_time 的日期部分；辨认不出时返回空串（该事件只走精确匹配快路径）。"""
     s = str(e.publish_time or "")[:10]
     return s if re.match(r"\d{4}-\d{2}-\d{2}$", s) else ""
+
+
+def merge_source(base: str, extra: str) -> str:
+    """源名合并："东方财富" + "财联社" → "东方财富/财联社"，已含的不重复追加。"""
+    parts = [p for p in str(base or "").split("/") if p]
+    for p in str(extra or "").split("/"):
+        if p and p not in parts:
+            parts.append(p)
+    return "/".join(parts)
+
+
+def _pt_key(e: NewsEvent) -> str:
+    # 空 publish_time 视为最晚，避免脏数据抢占"最早发布"
+    return str(e.publish_time) or "9999"
+
+
+def dedup_events(new_events: List[NewsEvent], existing: List[NewsEvent],
+                 ) -> Tuple[List[NewsEvent], List[Tuple[int, str]]]:
+    """新批次内部去重 + 与库内事件查重。
+
+    返回 (去重后的新事件, 库内事件需补写的 (event_id, 合并后source) 列表)。
+    重复组内保留 publish_time 最早者；与库内重复时一律保留库内条目
+    （库内可能已挂 AI 解析，替换会孤儿化），只把新源名合并回去。
+    """
+    kept: List[NewsEvent] = []
+    for e in new_events:
+        dup = next((k for k in kept if is_duplicate(e, k)), None)
+        if dup is None:
+            kept.append(e)
+        elif _pt_key(e) < _pt_key(dup):
+            e.source = merge_source(e.source, dup.source)
+            kept[kept.index(dup)] = e
+        else:
+            dup.source = merge_source(dup.source, e.source)
+
+    remaining: List[NewsEvent] = []
+    updates: Dict[int, str] = {}
+    for e in kept:
+        hit = next((x for x in existing if is_duplicate(e, x)), None)
+        if hit is None:
+            remaining.append(e)
+            continue
+        merged = merge_source(hit.source, e.source)
+        if merged != hit.source:
+            hit.source = merged   # 同批次多条命中同一库内事件时在此基础上继续合并
+            updates[hit.id] = merged
+    return remaining, list(updates.items())
