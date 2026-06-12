@@ -1,6 +1,10 @@
+from datetime import date
+
+import pandas as pd
 import streamlit as st
 
 from securities.storage import Storage
+from securities.views import filter_events, overview_stats
 
 st.set_page_config(page_title="事件驱动选股", layout="wide")
 db = Storage("securities.db")
@@ -9,9 +13,9 @@ db.init_db()
 # ---------- 全局样式：统一色板，集中管理 ----------
 THEME_CSS = """
 <style>
-/* 内容区收窄为阅读栏：限制最大宽度并水平居中，避免长条框横贯全屏 */
+/* 三栏布局：整页限宽居中，中栏阅读宽度与旧版 920px 阅读栏相近 */
 div[data-testid="stMainBlockContainer"], .main .block-container {
-    max-width: 920px;
+    max-width: 1500px;
     margin: 0 auto;
 }
 /* 事件卡片头：未展开 = 白底细灰框；展开(primary) = 浅蓝底 + 左侧4px蓝线 */
@@ -197,31 +201,68 @@ with st.popover("说明"):
 st.title("事件驱动股票影响分析")
 st.caption("仅供研究与决策参考，不构成投资建议。")
 
-events = db.get_events(limit=50)
+events = db.get_events(limit=2000)
 if not events:
     st.info("还没有数据。请先运行：`python -m securities.pipeline`")
     st.stop()
 
-# 已生成深度解析的事件 id 集合
-analyzed_ids = {e.id for e in events if db.get_analysis_for_event(e.id) is not None}
+analyzed_ids = db.get_analyzed_ids()
 
 if "expanded_id" not in st.session_state:
     st.session_state.expanded_id = None
 
-# ---------- 单列手风琴：点卡片头展开详情，再点收起 ----------
-for e in events:
-    expanded = e.id == st.session_state.expanded_id
-    meta = f"{e.source} · {e.publish_time} · 权重 {e.score:.1f}"
-    if e.id in analyzed_ids:
-        meta += " · :blue[已解析]"
-    st.button(
-        e.title,
-        key=f"ev_{e.id}",
-        type="primary" if expanded else "secondary",
-        use_container_width=True,
-        on_click=toggle_event,
-        args=(e.id,),
-    )
-    st.caption(meta)
-    if expanded:
-        render_detail(e, st.container(border=True))
+col_filter, col_list, col_stats = st.columns([1.1, 2.6, 1.2], gap="large")
+
+# ---------- 左栏：筛选 ----------
+with col_filter:
+    st.markdown("**筛选**")
+    keyword = st.text_input("关键词", placeholder="标题或正文包含…")
+    score_range = st.slider("权重区间", 0.0, 10.0, (0.0, 10.0), step=0.5)
+    only_analyzed = st.checkbox("仅看已解析")
+    picked = st.date_input("日期范围（按发布时间）", value=(), format="YYYY-MM-DD")
+    # 只选了一个端点的中间态视为不过滤，避免半区间误杀
+    date_range = tuple(picked) if isinstance(picked, tuple) and len(picked) == 2 else None
+
+filtered = filter_events(events, analyzed_ids, keyword=keyword,
+                         score_range=score_range, only_analyzed=only_analyzed,
+                         date_range=date_range)
+
+# ---------- 中栏：单列手风琴（交互与 v2 相同） ----------
+with col_list:
+    if not filtered:
+        st.info("无匹配事件，试试放宽筛选条件。")
+    for e in filtered:
+        expanded = e.id == st.session_state.expanded_id
+        meta = f"{e.source} · {e.publish_time} · 权重 {e.score:.1f}"
+        if e.id in analyzed_ids:
+            meta += " · :blue[已解析]"
+        st.button(
+            e.title,
+            key=f"ev_{e.id}",
+            type="primary" if expanded else "secondary",
+            use_container_width=True,
+            on_click=toggle_event,
+            args=(e.id,),
+        )
+        st.caption(meta)
+        if expanded:
+            render_detail(e, st.container(border=True))
+
+# ---------- 右栏：概览（口径跟随筛选结果） ----------
+with col_stats:
+    analyses = [db.get_analysis_for_event(e.id) for e in filtered
+                if e.id in analyzed_ids]
+    stats = overview_stats(filtered, analyzed_ids, analyses, date.today())
+    st.markdown("**概览**")
+    st.caption(f"事件 {stats['total']} 条 · 已解析 {stats['analyzed']} 条 · "
+               f"今日新增 {stats['today_new']} 条")
+    if stats["total"]:
+        st.markdown("权重分布")
+        st.bar_chart(pd.DataFrame({"事件数": stats["score_buckets"]}), height=160)
+    if stats["hot_chains"]:
+        st.markdown("热点产业链")
+        for name, cnt in stats["hot_chains"]:
+            st.caption(f"{name} × {cnt}")
+        st.caption("样本仅含 Top N 解析，参考为主。")
+    if stats["last_fetched"]:
+        st.caption(f"最近更新：{stats['last_fetched'][:16].replace('T', ' ')}")
