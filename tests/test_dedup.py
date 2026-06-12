@@ -85,3 +85,23 @@ def test_dedup_distinct_events_all_kept():
     a, b = ev("央行降准", url="u1"), ev("某公司中标光伏项目", url="u2")
     kept, updates = dedup_events([a, b], existing=[])
     assert kept == [a, b] and updates == []
+
+
+def test_dedup_three_way_within_batch_accumulates_sources():
+    # 三条同事件乱序到达：保留发布最早的 09:00（财联社），三家源名全部累计
+    a = ev("央行宣布全面降准0.5个百分点", source="新浪财经",
+           publish_time="2026-06-12 09:10:00", url="u3")
+    b = ev("央行宣布全面降准 0.5 个百分点！", source="东方财富",
+           publish_time="2026-06-12 09:05:00", url="u2")
+    c = ev("央行宣布全面降准0.5个百分点。", source="财联社",
+           publish_time="2026-06-12 09:00:00", url="u1")
+    kept, updates = dedup_events([a, b, c], existing=[])
+    assert len(kept) == 1
+    assert kept[0].url == "u1"
+    assert set(kept[0].source.split("/")) == {"财联社", "东方财富", "新浪财经"}
+    assert updates == []
+
+
+def test_merge_source_none_inputs():
+    assert merge_source(None, "新浪财经") == "新浪财经"
+    assert merge_source(None, None) == ""

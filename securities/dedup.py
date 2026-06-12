@@ -49,8 +49,9 @@ def merge_source(base: str, extra: str) -> str:
 
 
 def _pt_key(e: NewsEvent) -> str:
-    # 空 publish_time 视为最晚，避免脏数据抢占"最早发布"
-    return str(e.publish_time) or "9999"
+    # 空 publish_time（None 或空串）视为最晚，避免脏数据抢占"最早发布"
+    s = str(e.publish_time or "")
+    return s if s else "9999"
 
 
 def dedup_events(new_events: List[NewsEvent], existing: List[NewsEvent],
@@ -60,6 +61,9 @@ def dedup_events(new_events: List[NewsEvent], existing: List[NewsEvent],
     返回 (去重后的新事件, 库内事件需补写的 (event_id, 合并后source) 列表)。
     重复组内保留 publish_time 最早者；与库内重复时一律保留库内条目
     （库内可能已挂 AI 解析，替换会孤儿化），只把新源名合并回去。
+
+    注意：会原地修改入参对象的 source 字段（新批次保留条目与 existing 命中条目），
+    调用方不应在调用后继续把 existing 当作"库内原值"使用；updates 列表才是权威输出。
     """
     kept: List[NewsEvent] = []
     for e in new_events:
