@@ -257,7 +257,7 @@ with col_stats:
     st.caption(f"事件 {stats['total']} 条 · 已解析 {stats['analyzed']} 条 · "
                f"今日新增 {stats['today_new']} 条")
     if stats["total"]:
-        st.markdown("权重分布")
+        st.markdown("权重分布（横轴为 0~10 分桶）")
         st.bar_chart(pd.DataFrame({"事件数": stats["score_buckets"]}), height=160)
     if stats["hot_chains"]:
         st.markdown("热点产业链")
