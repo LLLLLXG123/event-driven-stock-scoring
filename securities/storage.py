@@ -1,6 +1,6 @@
 import json
 import sqlite3
-from typing import List, Optional
+from typing import List, Optional, Set
 
 from securities.models import NewsEvent, Analysis
 
@@ -102,7 +102,7 @@ class Storage:
                 if "long_term_reason" in r.keys() else "",
         )
 
-    def get_analyzed_ids(self) -> set:
+    def get_analyzed_ids(self) -> Set[int]:
         """已有深度解析的事件 id 集合。一次查询，替代逐事件探测的 N+1。"""
         with self._conn() as c:
             rows = c.execute("SELECT event_id FROM analyses").fetchall()
