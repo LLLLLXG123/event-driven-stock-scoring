@@ -1,7 +1,7 @@
 import json
 from securities.models import NewsEvent, Analysis
 from securities.storage import Storage
-from securities.pipeline import run_pipeline
+from securities.pipeline import run_pipeline, refresh_data
 
 
 CONFIG = {"top_n": 1}
@@ -91,3 +91,14 @@ def test_pipeline_dedups_cross_source(tmp_path):
     events = db.get_events()
     assert len(events) == 1                          # 改写稿被判重丢弃
     assert events[0].source == "东方财富/财联社"     # 源名合并回库内条目
+
+
+def test_refresh_data_runs_pipeline_and_returns_count(tmp_path):
+    db = Storage(str(tmp_path / "t.db"))
+    db.init_db()
+    llm = FakeLLM()
+    fake_events = [ev("降准利好"), ev("发改委发文")]
+    n = refresh_data(db, llm, CONFIG, KB, fetch=lambda: fake_events)
+    assert n == 2                       # 返回抓取条数
+    assert len(db.get_events()) == 2    # 已入库
+    assert llm.calls == 1               # top_n=1，只解析榜首

@@ -198,12 +198,38 @@ with st.popover("说明"):
     )
     st.caption("更新数据：命令行运行 `python -m securities.pipeline`，再刷新本页。")
 
-st.title("事件驱动股票影响分析")
-st.caption("仅供研究与决策参考，不构成投资建议。")
+col_title, col_refresh = st.columns([4, 1])
+with col_title:
+    st.title("事件驱动股票影响分析")
+    st.caption("仅供研究与决策参考，不构成投资建议。")
+with col_refresh:
+    refresh = st.button("刷新数据", use_container_width=True,
+                        help="抓取四源新闻、去重入库并对榜首做 AI 解析")
+    st.caption("会消耗少量 DeepSeek token")
+
+if refresh:
+    from dotenv import load_dotenv
+
+    from securities.llm_client import LLMClient
+    from securities.pipeline import load_config_kb, refresh_data
+
+    load_dotenv()
+    try:
+        config, kb = load_config_kb()
+        with st.spinner("正在抓取并解析，请稍候…"):
+            n = refresh_data(db, LLMClient(), config, kb)
+        st.success(f"完成：抓取 {n} 条，已去重入库并更新榜单。")
+        st.rerun()
+    except Exception as exc:  # 网络/接口/API key 等问题都不该把页面打挂
+        st.error(
+            f"刷新失败：{exc}\n\n"
+            "请检查：.env 中的 DEEPSEEK_API_KEY 是否有效、网络是否正常，"
+            "或稍后重试（akshare 接口可能临时不可用）。"
+        )
 
 events = db.get_events(limit=2000)
 if not events:
-    st.info("还没有数据。请先运行：`python -m securities.pipeline`")
+    st.info("还没有数据。点上方“刷新数据”，或在命令行运行：`python -m securities.pipeline`")
     st.stop()
 
 analyzed_ids = db.get_analyzed_ids()

@@ -25,25 +25,44 @@ def run_pipeline(raw_events: List[NewsEvent], db: Storage, llm,
         db.save_analysis(analysis)
 
 
+def refresh_data(db: Storage, llm, config: Dict[str, Any], kb: Dict[str, Any],
+                 fetch=None) -> int:
+    """一键刷新入口：抓取 → 去重 → 入库 → Top N 解析。供 app 刷新按钮调用。
+
+    返回本次抓取的原始事件条数。fetch 默认 crawler.fetch_all（跑时才碰网络），
+    db/llm/fetch 均可注入假对象以便单测。异常向上抛出，由调用方（app 按钮）兜底提示。
+    """
+    if fetch is None:
+        from securities.crawler import fetch_all
+        fetch = fetch_all
+    events = fetch()
+    run_pipeline(events, db, llm, config, kb)
+    return len(events)
+
+
+def load_config_kb():
+    """读 config/ 下的打分配置与知识库，main 与 app 共用。"""
+    import yaml
+    from securities.scoring import load_knowledge_base
+    with open("config/scoring.yaml", encoding="utf-8") as f:
+        config = yaml.safe_load(f)
+    kb = load_knowledge_base("config/knowledge_base.yaml")
+    return config, kb
+
+
 def main():
     """命令行入口：真实抓取 + 真实 DeepSeek。读 .env 配置。"""
-    import yaml
     from dotenv import load_dotenv
-    from securities.crawler import fetch_all
     from securities.llm_client import LLMClient
 
     load_dotenv()
-    with open("config/scoring.yaml", encoding="utf-8") as f:
-        config = yaml.safe_load(f)
-    from securities.scoring import load_knowledge_base
-    kb = load_knowledge_base("config/knowledge_base.yaml")
+    config, kb = load_config_kb()
 
     db = Storage("securities.db")
     db.init_db()
     llm = LLMClient()
-    events = fetch_all()
-    run_pipeline(events, db, llm, config, kb)
-    print(f"完成：4 源共抓取 {len(events)} 条（入库前去重），已对 Top {config.get('top_n')} 解析。")
+    n = refresh_data(db, llm, config, kb)
+    print(f"完成：4 源共抓取 {n} 条（入库前去重），已对 Top {config.get('top_n')} 解析。")
 
 
 if __name__ == "__main__":
