@@ -1,5 +1,6 @@
 import json
 import sqlite3
+from datetime import datetime, timedelta
 from typing import List, Optional, Set
 
 from securities.models import NewsEvent, Analysis
@@ -107,6 +108,20 @@ class Storage:
         with self._conn() as c:
             rows = c.execute("SELECT event_id FROM analyses").fetchall()
         return {r["event_id"] for r in rows}
+
+    def get_recent_events(self, days: int = 3) -> List[NewsEvent]:
+        """按 fetched_at 取近 N 天事件，供跨源去重比对。"""
+        cutoff = (datetime.now() - timedelta(days=days)).isoformat(timespec="seconds")
+        with self._conn() as c:
+            rows = c.execute(
+                "SELECT * FROM events WHERE fetched_at >= ? ORDER BY id", (cutoff,)
+            ).fetchall()
+        return [self._row_to_event(r) for r in rows]
+
+    def update_event_source(self, event_id: int, source: str):
+        """跨源判重后补写合并源名（如 "东方财富/财联社"）。"""
+        with self._conn() as c:
+            c.execute("UPDATE events SET source=? WHERE id=?", (source, event_id))
 
     @staticmethod
     def _row_to_event(r) -> NewsEvent:

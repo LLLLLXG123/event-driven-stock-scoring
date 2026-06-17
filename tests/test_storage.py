@@ -121,3 +121,29 @@ def test_get_analyzed_ids_empty(tmp_path):
     db = Storage(str(tmp_path / "t.db"))
     db.init_db()
     assert db.get_analyzed_ids() == set()
+
+
+from datetime import datetime, timedelta
+
+
+def test_get_recent_events_filters_by_fetched_at(tmp_path):
+    db = Storage(str(tmp_path / "t.db"))
+    db.init_db()
+    now = datetime.now().isoformat(timespec="seconds")
+    old = (datetime.now() - timedelta(days=10)).isoformat(timespec="seconds")
+    e_new = make_event("新事件")
+    e_new.fetched_at = now
+    e_old = make_event("旧事件")
+    e_old.fetched_at = old
+    db.save_events([e_new, e_old])
+    recent = db.get_recent_events(days=3)
+    assert [e.title for e in recent] == ["新事件"]
+
+
+def test_update_event_source(tmp_path):
+    db = Storage(str(tmp_path / "t.db"))
+    db.init_db()
+    db.save_events([make_event("A")])
+    eid = db.get_events()[0].id
+    db.update_event_source(eid, "东方财富/财联社")
+    assert db.get_events()[0].source == "东方财富/财联社"
