@@ -70,3 +70,24 @@ def test_pipeline_skips_already_analyzed(tmp_path):
     run_pipeline(raw_events, db, llm, CONFIG, KB)
 
     assert llm.calls == 1
+
+
+from datetime import datetime
+
+
+def test_pipeline_dedups_cross_source(tmp_path):
+    db = Storage(str(tmp_path / "t.db"))
+    db.init_db()
+    llm = FakeLLM()
+    now = datetime.now().isoformat(timespec="seconds")
+    first = NewsEvent(title="央行宣布全面降准0.5个百分点", content="", source="东方财富",
+                      url="u1", publish_time="2026-06-12 09:00:00", fetched_at=now)
+    run_pipeline([first], db, llm, CONFIG, KB)
+
+    rewrite = NewsEvent(title="央行宣布全面降准 0.5 个百分点！", content="", source="财联社",
+                        url="u2", publish_time="2026-06-12 09:01:00", fetched_at=now)
+    run_pipeline([rewrite], db, llm, CONFIG, KB)
+
+    events = db.get_events()
+    assert len(events) == 1                          # 改写稿被判重丢弃
+    assert events[0].source == "东方财富/财联社"     # 源名合并回库内条目
