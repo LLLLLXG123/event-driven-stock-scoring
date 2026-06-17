@@ -10,8 +10,9 @@ from securities.models import Analysis, NewsEvent
 def filter_events(events: List[NewsEvent], analyzed_ids: Set[int],
                   keyword: str = "", score_range: Tuple[float, float] = (0.0, 10.0),
                   only_analyzed: bool = False,
+                  sources: Optional[Set[str]] = None,
                   date_range: Optional[Tuple[date, date]] = None) -> List[NewsEvent]:
-    """按左栏四个条件过滤，保持原排序。date_range=None 表示不按日期过滤。"""
+    """按左栏条件过滤，保持原排序。sources/date_range 为 None 表示不过滤该项。"""
     kw = (keyword or "").strip().lower()
     lo, hi = score_range
     out = []
@@ -22,6 +23,10 @@ def filter_events(events: List[NewsEvent], analyzed_ids: Set[int],
             continue
         if only_analyzed and e.id not in analyzed_ids:
             continue
+        if sources is not None:
+            # source 可能是合并值（"财联社/东方财富"），拆开后任一命中即保留
+            if not set(str(e.source or "").split("/")) & sources:
+                continue
         if date_range is not None:
             d = _publish_date(e.publish_time)
             if d is None or not date_range[0] <= d <= date_range[1]:

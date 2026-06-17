@@ -219,13 +219,19 @@ with col_filter:
     keyword = st.text_input("关键词", placeholder="标题或正文包含…")
     score_range = st.slider("权重区间", 0.0, 10.0, (0.0, 10.0), step=0.5)
     only_analyzed = st.checkbox("仅看已解析")
+    all_sources = sorted({s for e in events
+                          for s in str(e.source or "").split("/") if s})
+    picked_sources = st.multiselect("来源", all_sources, default=all_sources)
+    # 全选或全不选都视为不过滤（全不选清空页面只会造成困惑）
+    sources = (set(picked_sources)
+               if picked_sources and len(picked_sources) < len(all_sources) else None)
     picked = st.date_input("日期范围（按发布时间）", value=(), format="YYYY-MM-DD")
     # 只选了一个端点的中间态视为不过滤，避免半区间误杀
     date_range = tuple(picked) if isinstance(picked, tuple) and len(picked) == 2 else None
 
 filtered = filter_events(events, analyzed_ids, keyword=keyword,
                          score_range=score_range, only_analyzed=only_analyzed,
-                         date_range=date_range)
+                         sources=sources, date_range=date_range)
 
 # ---------- 中栏：单列手风琴（交互与 v2 相同） ----------
 with col_list:

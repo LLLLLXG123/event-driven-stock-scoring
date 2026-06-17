@@ -130,3 +130,16 @@ def test_overview_negative_score_clamped_to_bucket_zero():
                            today=date(2026, 6, 12))
     assert stats["score_buckets"][0] == 1
     assert stats["score_buckets"][10] == 0
+
+
+def test_filter_sources_matches_merged_field():
+    events = [make_event(id=1), make_event(id=2)]
+    events[0].source = "财联社/东方财富"
+    events[1].source = "新浪财经"
+    got = filter_events(events, analyzed_ids=set(), sources={"东方财富"})
+    assert [e.id for e in got] == [1]
+
+
+def test_filter_sources_none_means_no_filter():
+    events = [make_event(id=1)]
+    assert filter_events(events, analyzed_ids=set(), sources=None) == events
