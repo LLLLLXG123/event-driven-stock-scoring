@@ -21,3 +21,34 @@ def test_normalize_maps_chinese_columns():
 def test_normalize_skips_rows_without_title():
     raw = [{"标题": "", "摘要": "x", "发布时间": "t", "链接": "u"}]
     assert normalize_news(raw, source="东方财富", now="t2") == []
+
+
+from securities import crawler
+from securities.crawler import _fill_title_from_content, _merge_date_time_cols
+
+
+def test_merge_date_time_cols_for_cls():
+    raw = [{"标题": "x", "发布日期": "2026-06-12", "发布时间": "09:30:00"}]
+    _merge_date_time_cols(raw)
+    assert raw[0]["发布时间"] == "2026-06-12 09:30:00"
+
+
+def test_fill_title_from_content_for_sina():
+    raw = [{"内容": "央行今日开展逆回购操作", "时间": "t"},
+           {"标题": "已有标题", "内容": "正文", "时间": "t"}]
+    _fill_title_from_content(raw)
+    assert raw[0]["标题"] == "央行今日开展逆回购操作"
+    assert raw[1]["标题"] == "已有标题"
+
+
+def test_fetch_all_tolerates_single_source_failure(monkeypatch, capsys):
+    def ok():
+        return [NewsEvent(title="A", content="", source="s1", url="u",
+                          publish_time="t", fetched_at="t2")]
+    def boom():
+        raise RuntimeError("接口挂了")
+    monkeypatch.setattr(crawler, "_FETCHERS", [ok, boom])
+    events = crawler.fetch_all()
+    assert len(events) == 1 and events[0].title == "A"
+    out = capsys.readouterr().out
+    assert "boom" in out and "接口挂了" in out
