@@ -1,3 +1,11 @@
-# v2 起本文件只保留 top_n。
+# v2 起本文件保留 top_n 与数据源开关。
 # 打分维度、档位与词库见 config/knowledge_base.yaml（设计文档 docs/2026-06-12-评分体系v2-*.md）。
 top_n: 8                 # 每次只对榜单前 N 条调 LLM 深度解析
+
+# 数据源开关：false 的源不抓取。某源接口 404 时把它设 false，
+# 免得 akshare 反复重试把整条流水线/刷新拖死；接口恢复后改回 true。
+sources:
+  东方财富: true
+  财联社: false          # 2026-06-18 接口 404、akshare 重试拖死，临时关闭；恢复后改 true
+  同花顺: true
+  新浪财经: true

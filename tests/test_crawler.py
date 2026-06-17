@@ -52,3 +52,24 @@ def test_fetch_all_tolerates_single_source_failure(monkeypatch, capsys):
     assert len(events) == 1 and events[0].title == "A"
     out = capsys.readouterr().out
     assert "boom" in out and "接口挂了" in out
+
+
+def test_fetch_all_respects_enabled_subset(monkeypatch):
+    def a():
+        return [NewsEvent(title="A", content="", source="甲", url="u",
+                          publish_time="t", fetched_at="t2")]
+    def b():
+        return [NewsEvent(title="B", content="", source="乙", url="u",
+                          publish_time="t", fetched_at="t2")]
+    monkeypatch.setattr(crawler, "_FETCHER_REGISTRY", {"甲": a, "乙": b})
+    events = crawler.fetch_all(enabled={"甲"})
+    assert [e.title for e in events] == ["A"]   # 只抓被启用的源
+
+
+def test_fetch_all_enabled_none_抓全部(monkeypatch):
+    calls = []
+    monkeypatch.setattr(crawler, "_FETCHERS",
+                        [lambda: (calls.append(1), [])[1],
+                         lambda: (calls.append(1), [])[1]])
+    crawler.fetch_all()                          # enabled=None 时走 _FETCHERS
+    assert len(calls) == 2

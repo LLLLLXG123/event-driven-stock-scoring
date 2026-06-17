@@ -102,3 +102,16 @@ def test_refresh_data_runs_pipeline_and_returns_count(tmp_path):
     assert n == 2                       # 返回抓取条数
     assert len(db.get_events()) == 2    # 已入库
     assert llm.calls == 1               # top_n=1，只解析榜首
+
+
+from securities.pipeline import _enabled_sources
+
+
+def test_enabled_sources_filters_disabled():
+    cfg = {"sources": {"东方财富": True, "财联社": False, "同花顺": True}}
+    assert _enabled_sources(cfg) == {"东方财富", "同花顺"}
+
+
+def test_enabled_sources_none_when_absent_or_all_on():
+    assert _enabled_sources({}) is None
+    assert _enabled_sources({"sources": {"东方财富": True, "财联社": True}}) is None

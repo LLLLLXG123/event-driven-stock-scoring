@@ -92,13 +92,29 @@ def fetch_sina() -> List[NewsEvent]:
     return normalize_news(_fill_title_from_content(raw), source="新浪财经")
 
 
-_FETCHERS = [fetch_eastmoney, fetch_cls, fetch_ths, fetch_sina]
+# 源名 → 抓取函数。配置项 sources 用这里的中文名开关各源（见 config/scoring.yaml）。
+_FETCHER_REGISTRY = {
+    "东方财富": fetch_eastmoney,
+    "财联社": fetch_cls,
+    "同花顺": fetch_ths,
+    "新浪财经": fetch_sina,
+}
+# 抓全部源时的顺序来源；也是单测 monkeypatch 的接缝。
+_FETCHERS = list(_FETCHER_REGISTRY.values())
 
 
-def fetch_all() -> List[NewsEvent]:
-    """依次抓全部源；单源失败打印警告继续，不让一家挂掉全军覆没。"""
+def fetch_all(enabled: Optional[set] = None) -> List[NewsEvent]:
+    """依次抓数据源；单源失败打印警告继续，不让一家挂掉全军覆没。
+
+    enabled=None 抓全部（顺序按 _FETCHERS）；传入源名集合时只抓其中被启用的，
+    用于在 config 里临时关掉失效的源（如财联社接口 404 时避免 akshare 反复重试拖死流水线）。
+    """
+    if enabled is None:
+        fetchers = _FETCHERS
+    else:
+        fetchers = [f for name, f in _FETCHER_REGISTRY.items() if name in enabled]
     events: List[NewsEvent] = []
-    for fetch in _FETCHERS:
+    for fetch in fetchers:
         try:
             events.extend(fetch())
         except Exception as exc:  # akshare 接口偶发不可用/改名

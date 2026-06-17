@@ -34,10 +34,24 @@ def refresh_data(db: Storage, llm, config: Dict[str, Any], kb: Dict[str, Any],
     """
     if fetch is None:
         from securities.crawler import fetch_all
-        fetch = fetch_all
+        enabled = _enabled_sources(config)
+        fetch = lambda: fetch_all(enabled=enabled)
     events = fetch()
     run_pipeline(events, db, llm, config, kb)
     return len(events)
+
+
+def _enabled_sources(config: Dict[str, Any]):
+    """读 config['sources']（形如 {源名: true/false}）→ 启用的源名集合。
+
+    缺省该项、或全部为 true 时返回 None（= 抓全部，保持旧行为）；
+    显式关掉某些源时返回剩余启用集合，供 crawler.fetch_all(enabled=...) 过滤。
+    """
+    sources = (config or {}).get("sources")
+    if not isinstance(sources, dict):
+        return None
+    enabled = {name for name, on in sources.items() if on}
+    return enabled if enabled != set(sources) else None
 
 
 def load_config_kb():
@@ -62,7 +76,10 @@ def main():
     db.init_db()
     llm = LLMClient()
     n = refresh_data(db, llm, config, kb)
-    print(f"完成：4 源共抓取 {n} 条（入库前去重），已对 Top {config.get('top_n')} 解析。")
+    from securities.crawler import _FETCHER_REGISTRY
+    enabled = _enabled_sources(config)
+    src_count = len(_FETCHER_REGISTRY) if enabled is None else len(enabled)
+    print(f"完成：{src_count} 源共抓取 {n} 条（入库前去重），已对 Top {config.get('top_n')} 解析。")
 
 
 if __name__ == "__main__":
