@@ -13,6 +13,17 @@ db.init_db()
 # ---------- 全局样式：统一色板，集中管理 ----------
 THEME_CSS = """
 <style>
+/* 整页背景：极淡的平铺细网格线（参考 Tiles 观感）。
+   双向 linear-gradient 画 1px 浅灰线，40px 一格；够淡，不抢榜单注意力。 */
+[data-testid="stAppViewContainer"] {
+    background-color: #FBFCFD;
+    background-image:
+        linear-gradient(to right, #EEF0F2 1px, transparent 1px),
+        linear-gradient(to bottom, #EEF0F2 1px, transparent 1px);
+    background-size: 40px 40px;
+}
+/* 顶栏透明，让网格背景透上去 */
+[data-testid="stHeader"] { background: transparent; }
 /* 三栏布局：整页限宽居中，中栏阅读宽度与旧版 920px 阅读栏相近 */
 div[data-testid="stMainBlockContainer"], .main .block-container {
     max-width: 1500px;
@@ -77,6 +88,31 @@ div.stButton > button[kind="primary"]:focus:not(:active) {
 .metric-card .value.neu { color: #5F6368; }
 .metric-card .tag  { font-size: 0.78rem; color: #5F6368; }
 .metric-card .hint { font-size: 0.72rem; color: #9AA0A6; margin-top: 6px; }
+
+/* 「刷新数据」按钮：仿 shadcn outline 变体——白底+细灰描边+圆角+淡投影，
+   hover 变浅灰底（而非全局 secondary 的蓝字）。用 key 类 .st-key-refresh_btn
+   精准命中这一个按钮，不影响事件卡片。需 Streamlit ≥ 1.39（key 类支持）。
+   选择器带足特异性，压过上面 button[kind="secondary"] 的规则。 */
+.st-key-refresh_btn div.stButton > button[kind="secondary"] {
+    background: #FFFFFF;
+    border: 1px solid #DADCE0;
+    border-radius: 8px;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
+    color: #202124;
+    font-weight: 500;
+    transition: background-color 0.15s ease, border-color 0.15s ease;
+}
+.st-key-refresh_btn div.stButton > button[kind="secondary"]:hover,
+.st-key-refresh_btn div.stButton > button[kind="secondary"]:focus:not(:active) {
+    background: #F1F3F4;
+    border-color: #DADCE0;
+    color: #202124;
+}
+.st-key-refresh_btn div.stButton > button[kind="secondary"]:active {
+    background: #E8EAED;
+    border-color: #DADCE0;
+    color: #202124;
+}
 </style>
 """
 st.markdown(THEME_CSS, unsafe_allow_html=True)
@@ -203,8 +239,8 @@ with col_title:
     st.title("事件驱动股票影响分析")
     st.caption("仅供研究与决策参考，不构成投资建议。")
 with col_refresh:
-    refresh = st.button("刷新数据", use_container_width=True,
-                        help="抓取四源新闻、去重入库并对榜首做 AI 解析")
+    refresh = st.button("刷新数据", key="refresh_btn", use_container_width=True,
+                        help="抓取多源新闻、去重入库并对榜首做 AI 解析")
     st.caption("会消耗少量 DeepSeek token")
 
 if refresh:
