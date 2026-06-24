@@ -1,0 +1,46 @@
+import csv
+import io
+
+from securities.export import CSV_HEADER, events_to_csv
+from securities.models import Analysis, NewsEvent
+
+
+def _ev(eid, title="央行降准", score=8.5):
+    return NewsEvent(id=eid, title=title, content="正文", source="东方财富/财联社",
+                     url="http://x", publish_time="2026-06-08T09:00:00",
+                     fetched_at="2026-06-08T10:00:00", score=score)
+
+
+def _an(eid):
+    return Analysis(
+        event_id=eid, event_type="货币政策", industry_chain="银行→地产",
+        beneficiaries=[{"name": "招行", "code": "600036", "reason": "息差扩大"},
+                       {"name": "平安", "code": "", "reason": ""}],
+        losers=[], short_term_score=3.0, long_term_score=-2.0,
+        confidence=0.6, raw_llm="{}", created_at="2026-06-08T10:05:00",
+        short_term_reason="流动性宽松", long_term_reason="影响有限")
+
+
+def test_csv_has_header_and_one_row_per_event():
+    rows = list(csv.reader(io.StringIO(events_to_csv([_ev(1), _ev(2)], {}))))
+    assert rows[0] == CSV_HEADER
+    assert len(CSV_HEADER) == 14
+    assert len(rows) == 3            # 表头 + 2 行
+
+
+def test_csv_contains_analysis_fields_and_flattened_targets():
+    text = events_to_csv([_ev(1)], {1: _an(1)})
+    row = list(csv.reader(io.StringIO(text)))[1]
+    d = dict(zip(CSV_HEADER, row))
+    assert d["事件类型"] == "货币政策"
+    assert d["受益标的"] == "招行(600036): 息差扩大；平安"   # 无 code/理由的退化形态
+    assert d["短期情绪"] == "+3.0" and d["长期趋势"] == "-2.0"
+    assert d["置信度"] == "60%"
+    assert d["原文链接"] == "http://x"
+
+
+def test_csv_unanalyzed_event_has_empty_analysis_cols():
+    row = list(csv.reader(io.StringIO(events_to_csv([_ev(1)], {}))))[1]
+    d = dict(zip(CSV_HEADER, row))
+    assert d["标题"] == "央行降准" and d["权重"] == "8.5"
+    assert d["事件类型"] == "" and d["受益标的"] == "" and d["短期情绪"] == ""
