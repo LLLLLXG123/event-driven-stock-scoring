@@ -1,4 +1,4 @@
-from datetime import date
+from datetime import date, datetime
 
 import pandas as pd
 import streamlit as st
@@ -6,6 +6,7 @@ import yaml
 
 from securities.storage import Storage
 from securities.theme import build_theme_css
+from securities.export import events_to_csv, events_to_markdown
 from securities.views import direction_info, filter_events, overview_stats
 
 st.set_page_config(page_title="事件驱动选股", layout="wide")
@@ -236,6 +237,17 @@ with col_stats:
     analyses_map = db.get_analyses_for_events(
         [e.id for e in filtered if e.id in analyzed_ids])
     analyses = [analyses_map[e.id] for e in filtered if e.id in analyses_map]
+    if filtered:
+        ts = datetime.now().strftime("%Y%m%d_%H%M")
+        st.download_button(
+            "导出 CSV", data=events_to_csv(filtered, analyses_map).encode("utf-8-sig"),
+            file_name=f"事件导出_{ts}.csv", mime="text/csv",
+            use_container_width=True)
+        st.download_button(
+            "导出 Markdown",
+            data=events_to_markdown(filtered, analyses_map, DIRECTION_STRONG).encode("utf-8"),
+            file_name=f"事件导出_{ts}.md", mime="text/markdown",
+            use_container_width=True)
     stats = overview_stats(filtered, analyzed_ids, analyses, date.today())
     st.markdown("**概览**")
     st.caption(f"事件 {stats['total']} 条 · 已解析 {stats['analyzed']} 条 · "
