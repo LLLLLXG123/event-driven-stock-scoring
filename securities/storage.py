@@ -1,7 +1,8 @@
 import json
 import sqlite3
+from contextlib import contextmanager
 from datetime import datetime, timedelta
-from typing import List, Optional, Set
+from typing import Dict, List, Optional, Set
 
 from securities.models import NewsEvent, Analysis
 
@@ -10,13 +11,28 @@ class Storage:
     def __init__(self, path: str = "securities.db"):
         self.path = path
 
+    @contextmanager
     def _conn(self):
+        # 每条连接都带 busy_timeout：写冲突时等待而非立即 database is locked。
+        # 用上下文管理器确保连接 commit 后关闭，不泄漏（sqlite3 自带的
+        # __exit__ 只提交事务、并不关闭连接）。
         conn = sqlite3.connect(self.path)
         conn.row_factory = sqlite3.Row
-        return conn
+        conn.execute("PRAGMA busy_timeout=3000")
+        try:
+            yield conn
+            conn.commit()
+        except Exception:
+            conn.rollback()
+            raise
+        finally:
+            conn.close()
 
     def init_db(self):
         with self._conn() as c:
+            # WAL 模式持久化在库文件里：允许「多读 + 单写」并发，大幅缓解
+            # 多人同时访问时的 database is locked（设一次即长期生效）。
+            c.execute("PRAGMA journal_mode=WAL")
             c.execute("""
                 CREATE TABLE IF NOT EXISTS events (
                     id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -86,8 +102,23 @@ class Storage:
             r = c.execute(
                 "SELECT * FROM analyses WHERE event_id=?", (event_id,)
             ).fetchone()
-        if r is None:
-            return None
+        return self._row_to_analysis(r) if r is not None else None
+
+    def get_analyses_for_events(self, event_ids: List[int]) -> Dict[int, Analysis]:
+        """一次查询拿到多个事件的解析，返回 {event_id: Analysis}。
+        替代右栏「逐事件 get_analysis_for_event」的 N+1。无解析的 id 不在结果里。"""
+        if not event_ids:
+            return {}
+        placeholders = ",".join("?" * len(event_ids))
+        with self._conn() as c:
+            rows = c.execute(
+                f"SELECT * FROM analyses WHERE event_id IN ({placeholders})",
+                tuple(event_ids),
+            ).fetchall()
+        return {r["event_id"]: self._row_to_analysis(r) for r in rows}
+
+    @staticmethod
+    def _row_to_analysis(r) -> Analysis:
         return Analysis(
             id=r["id"], event_id=r["event_id"], event_type=r["event_type"],
             industry_chain=r["industry_chain"],

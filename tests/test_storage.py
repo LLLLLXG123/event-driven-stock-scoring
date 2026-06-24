@@ -123,6 +123,50 @@ def test_get_analyzed_ids_empty(tmp_path):
     assert db.get_analyzed_ids() == set()
 
 
+def test_storage_wal_enabled(tmp_path):
+    """init_db 后库应处于 WAL 模式（多读单写并发，缓解 database is locked）。"""
+    db = Storage(str(tmp_path / "t.db"))
+    db.init_db()
+    with db._conn() as c:
+        mode = c.execute("PRAGMA journal_mode").fetchone()[0]
+    assert mode.lower() == "wal"
+
+
+def test_storage_busy_timeout_set(tmp_path):
+    """每条连接都应带 busy_timeout=3000，写冲突时等待而非立即报错。"""
+    db = Storage(str(tmp_path / "t.db"))
+    db.init_db()
+    with db._conn() as c:
+        timeout = c.execute("PRAGMA busy_timeout").fetchone()[0]
+    assert timeout == 3000
+
+
+def test_get_analyses_for_events_batch(tmp_path):
+    """一次查询拿到多个事件的解析，替代右栏逐事件 N+1。"""
+    db = Storage(str(tmp_path / "t.db"))
+    db.init_db()
+    db.save_events([make_event("A"), make_event("B"), make_event("C")])
+    ids = [e.id for e in db.get_events()]
+    for eid in ids[:2]:  # 只给前两条建解析
+        db.save_analysis(Analysis(
+            event_id=eid, event_type="货币政策", industry_chain="银行",
+            beneficiaries=[{"name": "X", "code": "600000", "reason": "息差"}],
+            losers=[], short_term_score=1.0, long_term_score=1.0,
+            confidence=0.5, raw_llm="{}", created_at="2026-06-12T10:00:00",
+        ))
+    result = db.get_analyses_for_events(ids)
+    assert set(result.keys()) == set(ids[:2])      # 无解析的第三条不在结果里
+    assert result[ids[0]].event_id == ids[0]
+    assert result[ids[0]].beneficiaries[0]["code"] == "600000"
+
+
+def test_get_analyses_for_events_empty_ids(tmp_path):
+    """传空 id 列表应返回空字典，且不报错。"""
+    db = Storage(str(tmp_path / "t.db"))
+    db.init_db()
+    assert db.get_analyses_for_events([]) == {}
+
+
 from datetime import datetime, timedelta
 
 

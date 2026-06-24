@@ -7,8 +7,18 @@ from securities.storage import Storage
 from securities.views import filter_events, overview_stats
 
 st.set_page_config(page_title="事件驱动选股", layout="wide")
-db = Storage("securities.db")
-db.init_db()
+
+
+@st.cache_resource
+def get_storage():
+    """Storage 实例每进程只建一次、init_db 只跑一次（不再每次 rerun 重跑
+    ALTER 检查）。配合 storage 的 WAL + busy_timeout 缓解多人 locked。"""
+    db = Storage("securities.db")
+    db.init_db()
+    return db
+
+
+db = get_storage()
 
 # ---------- 全局样式：统一色板，集中管理 ----------
 THEME_CSS = """
@@ -318,8 +328,10 @@ with col_list:
 
 # ---------- 右栏：概览（口径跟随筛选结果） ----------
 with col_stats:
-    analyses = [db.get_analysis_for_event(e.id) for e in filtered
-                if e.id in analyzed_ids]
+    # 一次批量查询拿到所有解析，替代逐事件 N+1（保持 filtered 顺序）
+    analyses_map = db.get_analyses_for_events(
+        [e.id for e in filtered if e.id in analyzed_ids])
+    analyses = [analyses_map[e.id] for e in filtered if e.id in analyses_map]
     stats = overview_stats(filtered, analyzed_ids, analyses, date.today())
     st.markdown("**概览**")
     st.caption(f"事件 {stats['total']} 条 · 已解析 {stats['analyzed']} 条 · "
