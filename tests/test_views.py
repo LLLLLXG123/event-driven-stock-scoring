@@ -1,7 +1,20 @@
 from datetime import date
 
 from securities.models import Analysis, NewsEvent
-from securities.views import filter_events, overview_stats
+from securities.views import direction_info, filter_events, overview_stats
+
+
+def test_direction_info_default_threshold():
+    assert direction_info(3.0) == ("偏利好", "pos")
+    assert direction_info(-3.0) == ("偏利空", "neg")
+    assert direction_info(1.0) == ("中性/影响有限", "neu")
+
+
+def test_direction_info_threshold_tunable():
+    # strong 调到 4：±3 落入中性区
+    assert direction_info(3.0, strong=4.0)[1] == "neu"
+    assert direction_info(-3.0, strong=4.0)[1] == "neu"
+    assert direction_info(4.0, strong=4.0)[1] == "pos"
 
 
 def make_event(id=1, title="央行降准", content="正文", score=5.0,

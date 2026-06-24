@@ -7,6 +7,16 @@ from typing import Any, Dict, List, Optional, Set, Tuple
 from securities.models import Analysis, NewsEvent
 
 
+def direction_info(score: float, strong: float = 2.0) -> Tuple[str, str]:
+    """把 -5~+5 的分数翻译成 (文字标注, CSS 类名)。
+    |score| >= strong 标偏利好/偏利空，之间为中性。strong 运行时由 config 注入。"""
+    if score >= strong:
+        return "偏利好", "pos"
+    if score <= -strong:
+        return "偏利空", "neg"
+    return "中性/影响有限", "neu"
+
+
 def filter_events(events: List[NewsEvent], analyzed_ids: Set[int],
                   keyword: str = "", score_range: Tuple[float, float] = (0.0, 10.0),
                   only_analyzed: bool = False,

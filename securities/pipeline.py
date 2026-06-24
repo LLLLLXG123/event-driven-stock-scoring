@@ -11,7 +11,11 @@ def run_pipeline(raw_events: List[NewsEvent], db: Storage, llm,
                  config: Dict[str, Any], kb: Dict[str, Any]) -> None:
     """抓到的事件 → v2 打分 → 跨源去重 → 入库 → 对 Top N 中尚未解析的调 LLM 解析。"""
     ranked = rank_events(raw_events, kb)
-    fresh, source_updates = dedup_events(ranked, db.get_recent_events(days=3))
+    th = (config or {}).get("thresholds", {})
+    days = int(th.get("dedup_window_days", 3))
+    sim = float(th.get("sim_threshold", 0.75))
+    fresh, source_updates = dedup_events(
+        ranked, db.get_recent_events(days=days), sim_threshold=sim)
     for event_id, merged in source_updates:
         db.update_event_source(event_id, merged)
     db.save_events(fresh)

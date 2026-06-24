@@ -115,3 +115,15 @@ def test_enabled_sources_filters_disabled():
 def test_enabled_sources_none_when_absent_or_all_on():
     assert _enabled_sources({}) is None
     assert _enabled_sources({"sources": {"东方财富": True, "财联社": True}}) is None
+
+
+from securities.pipeline import load_config_kb
+
+
+def test_config_thresholds_loaded():
+    # 业务可调阈值集中在 config，代码各处读它（单一真相来源）
+    config, _ = load_config_kb()
+    th = config["thresholds"]
+    assert th["sim_threshold"] == 0.75
+    assert th["dedup_window_days"] == 3
+    assert th["direction_strong"] == 2

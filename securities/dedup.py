@@ -9,7 +9,8 @@ from typing import Dict, List, Tuple
 
 from securities.models import NewsEvent
 
-# 同日事件归一化标题相似度达到该值即判重。调低更激进（可能误合不同事件），调高更保守（漏合改写稿）。
+# 同日相似度判重的回退默认值；运行时由 config.thresholds.sim_threshold 提供
+# （见 config/scoring.yaml），此常量仅在未显式传入时兜底。
 SIM_THRESHOLD = 0.75
 
 # 标点与空白：ASCII 标点区段 + 常见中文标点（NFKC 不转换的表意标点要显式列出）
@@ -22,15 +23,17 @@ def normalize_title(title: str) -> str:
     return _PUNCT.sub("", t).lower()
 
 
-def is_duplicate(a: NewsEvent, b: NewsEvent) -> bool:
-    """归一化标题相等 → 重复；否则仅同一发布日期时按相似度判重。"""
+def is_duplicate(a: NewsEvent, b: NewsEvent,
+                 sim_threshold: float = SIM_THRESHOLD) -> bool:
+    """归一化标题相等 → 重复；否则仅同一发布日期时按相似度判重。
+    sim_threshold 默认取模块常量，运行时由 config 注入。"""
     na, nb = normalize_title(a.title), normalize_title(b.title)
     if na == nb:
         return True
     da, db = _publish_date_str(a), _publish_date_str(b)
     if not da or da != db:
         return False
-    return SequenceMatcher(None, na, nb).ratio() >= SIM_THRESHOLD
+    return SequenceMatcher(None, na, nb).ratio() >= sim_threshold
 
 
 def _publish_date_str(e: NewsEvent) -> str:
@@ -55,6 +58,7 @@ def _pt_key(e: NewsEvent) -> str:
 
 
 def dedup_events(new_events: List[NewsEvent], existing: List[NewsEvent],
+                 sim_threshold: float = SIM_THRESHOLD,
                  ) -> Tuple[List[NewsEvent], List[Tuple[int, str]]]:
     """新批次内部去重 + 与库内事件查重。
 
@@ -67,7 +71,7 @@ def dedup_events(new_events: List[NewsEvent], existing: List[NewsEvent],
     """
     kept: List[NewsEvent] = []
     for e in new_events:
-        dup = next((k for k in kept if is_duplicate(e, k)), None)
+        dup = next((k for k in kept if is_duplicate(e, k, sim_threshold)), None)
         if dup is None:
             kept.append(e)
         elif _pt_key(e) < _pt_key(dup):
@@ -79,7 +83,7 @@ def dedup_events(new_events: List[NewsEvent], existing: List[NewsEvent],
     remaining: List[NewsEvent] = []
     updates: Dict[int, str] = {}
     for e in kept:
-        hit = next((x for x in existing if is_duplicate(e, x)), None)
+        hit = next((x for x in existing if is_duplicate(e, x, sim_threshold)), None)
         if hit is None:
             remaining.append(e)
             continue

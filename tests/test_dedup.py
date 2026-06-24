@@ -31,6 +31,22 @@ def test_is_duplicate_similar_same_day():
     assert is_duplicate(a, b)
 
 
+def test_is_duplicate_sim_threshold_param():
+    # 相似度阈值可由调用方（最终来自 config）指定：放宽则判重，收紧则不判
+    a = ev("国常会审议通过美丽中国建设规划")
+    b = ev('国常会审议通过《美丽中国建设"十五五"规划》')
+    assert is_duplicate(a, b, sim_threshold=0.5)
+    assert not is_duplicate(a, b, sim_threshold=0.99)
+
+
+def test_dedup_events_uses_sim_threshold():
+    # dedup_events 把阈值下传给 is_duplicate：收紧到 0.99 后两条不再合并
+    a = ev("国常会审议通过美丽中国建设规划")
+    b = ev('国常会审议通过《美丽中国建设"十五五"规划》')
+    kept, _ = dedup_events([a, b], [], sim_threshold=0.99)
+    assert len(kept) == 2
+
+
 def test_is_duplicate_similar_but_different_day_is_not_dup():
     a = ev("央行宣布降准释放长期资金", publish_time="2026-06-11 09:00:00")
     b = ev("央行宣布降准释放长期资金约万亿", publish_time="2026-06-12 09:00:00")

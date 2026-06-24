@@ -2,11 +2,17 @@ from datetime import date
 
 import pandas as pd
 import streamlit as st
+import yaml
 
 from securities.storage import Storage
-from securities.views import filter_events, overview_stats
+from securities.theme import build_theme_css
+from securities.views import direction_info, filter_events, overview_stats
 
 st.set_page_config(page_title="事件驱动选股", layout="wide")
+
+# get_events 一次拉取上限：实现细节（非业务可调），按原则 3 留代码顶部常量。
+# 数据量涨上来后应改分页（见设计文档 原则 9，本轮记账不做）。
+EVENT_FETCH_LIMIT = 2000
 
 
 @st.cache_resource
@@ -18,130 +24,28 @@ def get_storage():
     return db
 
 
+def _direction_strong() -> float:
+    """方向标注阈值，业务可调，读 config/scoring.yaml 的 thresholds（单一真相来源）。"""
+    try:
+        with open("config/scoring.yaml", encoding="utf-8") as f:
+            cfg = yaml.safe_load(f) or {}
+        return float((cfg.get("thresholds") or {}).get("direction_strong", 2))
+    except (OSError, ValueError, TypeError):
+        return 2.0
+
+
 db = get_storage()
+DIRECTION_STRONG = _direction_strong()
 
-# ---------- 全局样式：统一色板，集中管理 ----------
-THEME_CSS = """
-<style>
-/* 整页背景：极淡的平铺细网格线（参考 Tiles 观感）。
-   双向 linear-gradient 画 1px 浅灰线，40px 一格；够淡，不抢榜单注意力。 */
-[data-testid="stAppViewContainer"] {
-    background-color: #FBFCFD;
-    background-image:
-        linear-gradient(to right, #EEF0F2 1px, transparent 1px),
-        linear-gradient(to bottom, #EEF0F2 1px, transparent 1px);
-    background-size: 40px 40px;
-}
-/* 顶栏透明，让网格背景透上去 */
-[data-testid="stHeader"] { background: transparent; }
-/* 三栏布局：整页限宽居中，中栏阅读宽度与旧版 920px 阅读栏相近 */
-div[data-testid="stMainBlockContainer"], .main .block-container {
-    max-width: 1500px;
-    margin: 0 auto;
-}
-/* 事件卡片头：未展开 = 白底细灰框；展开(primary) = 浅蓝底 + 左侧4px蓝线 */
-div.stButton { margin-top: 14px; }
-div.stButton > button {
-    text-align: left;
-    justify-content: flex-start;
-    border-radius: 8px;
-    font-weight: 500;
-    color: #202124;
-    padding: 0.7rem 1.1rem;
-}
-/* 标题文字：左对齐（覆盖内层容器的居中）+ 放大字号 */
-div.stButton > button div[data-testid="stMarkdownContainer"] {
-    width: 100%;
-    text-align: left;
-}
-div.stButton > button p {
-    text-align: left;
-    font-size: 1.05rem;
-}
-/* 卡片下方的来源/时间元信息：稍放大，并与下一张卡片拉开距离 */
-div[data-testid="stCaptionContainer"] p { font-size: 0.85rem; }
-div.stButton > button[kind="secondary"] {
-    background: #FFFFFF;
-    border: 1px solid #DADCE0;
-}
-div.stButton > button[kind="secondary"]:hover {
-    border-color: #1A73E8;
-    color: #1A73E8;
-}
-div.stButton > button[kind="primary"] {
-    background: #F0F4FA;
-    border: 1px solid #D2E3FC;
-    border-left: 4px solid #1A73E8;
-    color: #1A73E8;
-}
-div.stButton > button[kind="primary"]:hover,
-div.stButton > button[kind="primary"]:active,
-div.stButton > button[kind="primary"]:focus:not(:active) {
-    background: #F0F4FA;
-    border: 1px solid #D2E3FC;
-    border-left: 4px solid #1A73E8;
-    color: #1A73E8;
-}
-/* 三个紧凑指标卡片 */
-.metric-row { display: flex; gap: 12px; margin: 4px 0 16px 0; }
-.metric-card {
-    flex: 1;
-    background: #FFFFFF;
-    border: 1px solid #DADCE0;
-    border-radius: 8px;
-    padding: 14px 16px;
-}
-.metric-card .label { font-size: 0.8rem; color: #5F6368; }
-.metric-card .value { font-size: 1.6rem; font-weight: 700; margin: 2px 0; color: #202124; }
-.metric-card .value.pos { color: #1A73E8; }
-.metric-card .value.neg { color: #D93025; }
-.metric-card .value.neu { color: #5F6368; }
-.metric-card .tag  { font-size: 0.78rem; color: #5F6368; }
-.metric-card .hint { font-size: 0.72rem; color: #9AA0A6; margin-top: 6px; }
-
-/* 「刷新数据」按钮：仿 shadcn outline 变体——白底+细灰描边+圆角+淡投影，
-   hover 变浅灰底（而非全局 secondary 的蓝字）。用 key 类 .st-key-refresh_btn
-   精准命中这一个按钮，不影响事件卡片。需 Streamlit ≥ 1.39（key 类支持）。
-   选择器带足特异性，压过上面 button[kind="secondary"] 的规则。 */
-.st-key-refresh_btn div.stButton > button[kind="secondary"] {
-    background: #FFFFFF;
-    border: 1px solid #DADCE0;
-    border-radius: 8px;
-    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
-    color: #202124;
-    font-weight: 500;
-    transition: background-color 0.15s ease, border-color 0.15s ease;
-}
-.st-key-refresh_btn div.stButton > button[kind="secondary"]:hover,
-.st-key-refresh_btn div.stButton > button[kind="secondary"]:focus:not(:active) {
-    background: #F1F3F4;
-    border-color: #DADCE0;
-    color: #202124;
-}
-.st-key-refresh_btn div.stButton > button[kind="secondary"]:active {
-    background: #E8EAED;
-    border-color: #DADCE0;
-    color: #202124;
-}
-</style>
-"""
-st.markdown(THEME_CSS, unsafe_allow_html=True)
+# ---------- 全局样式：配色 token 与 CSS 集中在 securities/theme.py ----------
+st.markdown(build_theme_css(), unsafe_allow_html=True)
 
 
 # ---------- 小工具 ----------
-def direction_info(score: float):
-    """把 -5~+5 的分数翻译成 (文字标注, CSS 类名)。"""
-    if score >= 2:
-        return "偏利好", "pos"
-    if score <= -2:
-        return "偏利空", "neg"
-    return "中性/影响有限", "neu"
-
-
 def metric_cards_html(analysis) -> str:
     """三个紧凑指标卡片：大号数字着色 + 方向标注 + 浅灰说明。"""
-    s_label, s_cls = direction_info(analysis.short_term_score)
-    l_label, l_cls = direction_info(analysis.long_term_score)
+    s_label, s_cls = direction_info(analysis.short_term_score, DIRECTION_STRONG)
+    l_label, l_cls = direction_info(analysis.long_term_score, DIRECTION_STRONG)
     conf = min(max(analysis.confidence, 0.0), 1.0)
     s_hint = analysis.short_term_reason or "未来约 1–5 个交易日，-5 ~ +5"
     l_hint = analysis.long_term_reason or "行业/公司基本面与中长期趋势，-5 ~ +5"
@@ -273,7 +177,7 @@ if refresh:
             "或稍后重试（akshare 接口可能临时不可用）。"
         )
 
-events = db.get_events(limit=2000)
+events = db.get_events(limit=EVENT_FETCH_LIMIT)
 if not events:
     st.info("还没有数据。点上方“刷新数据”，或在命令行运行：`python -m securities.pipeline`")
     st.stop()

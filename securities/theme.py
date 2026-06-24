@@ -1,0 +1,133 @@
+"""配色 token 与全局样式生成。单一真相来源：改配色只改这里的 COLORS。
+
+CSS 用 string.Template 的 $name 占位（CSS 本身不含 $，无需转义大括号），
+build_theme_css() 注入后返回完整 <style> 串供 app.py st.markdown。
+"""
+from string import Template
+
+# 颜色 token：语义命名，方便整体调色。值改这里即全站生效。
+COLORS = {
+    "accent": "#1A73E8",          # 主色 / 偏利好 / 链接
+    "danger": "#D93025",          # 偏利空
+    "muted": "#5F6368",           # 中性 / 次要文字
+    "border": "#DADCE0",          # 卡片与控件描边
+    "text": "#202124",            # 主文字
+    "page_bg": "#FBFCFD",         # 整页背景
+    "grid": "#EEF0F2",            # 背景网格线
+    "card_bg": "#FFFFFF",         # 卡片白底
+    "primary_bg": "#F0F4FA",      # 展开卡片浅蓝底
+    "primary_border": "#D2E3FC",  # 展开卡片浅蓝描边
+    "hint": "#9AA0A6",            # 最浅的说明文字
+    "hover_bg": "#F1F3F4",        # 刷新按钮 hover 浅灰
+    "active_bg": "#E8EAED",       # 刷新按钮 active 更深灰
+}
+
+_CSS_TEMPLATE = Template("""
+<style>
+/* 整页背景：极淡的平铺细网格线（参考 Tiles 观感）。
+   双向 linear-gradient 画 1px 浅灰线，40px 一格；够淡，不抢榜单注意力。 */
+[data-testid="stAppViewContainer"] {
+    background-color: $page_bg;
+    background-image:
+        linear-gradient(to right, $grid 1px, transparent 1px),
+        linear-gradient(to bottom, $grid 1px, transparent 1px);
+    background-size: 40px 40px;
+}
+/* 顶栏透明，让网格背景透上去 */
+[data-testid="stHeader"] { background: transparent; }
+/* 三栏布局：整页限宽居中，中栏阅读宽度与旧版 920px 阅读栏相近 */
+div[data-testid="stMainBlockContainer"], .main .block-container {
+    max-width: 1500px;
+    margin: 0 auto;
+}
+/* 事件卡片头：未展开 = 白底细灰框；展开(primary) = 浅蓝底 + 左侧4px蓝线 */
+div.stButton { margin-top: 14px; }
+div.stButton > button {
+    text-align: left;
+    justify-content: flex-start;
+    border-radius: 8px;
+    font-weight: 500;
+    color: $text;
+    padding: 0.7rem 1.1rem;
+}
+/* 标题文字：左对齐（覆盖内层容器的居中）+ 放大字号 */
+div.stButton > button div[data-testid="stMarkdownContainer"] {
+    width: 100%;
+    text-align: left;
+}
+div.stButton > button p {
+    text-align: left;
+    font-size: 1.05rem;
+}
+/* 卡片下方的来源/时间元信息：稍放大，并与下一张卡片拉开距离 */
+div[data-testid="stCaptionContainer"] p { font-size: 0.85rem; }
+div.stButton > button[kind="secondary"] {
+    background: $card_bg;
+    border: 1px solid $border;
+}
+div.stButton > button[kind="secondary"]:hover {
+    border-color: $accent;
+    color: $accent;
+}
+div.stButton > button[kind="primary"] {
+    background: $primary_bg;
+    border: 1px solid $primary_border;
+    border-left: 4px solid $accent;
+    color: $accent;
+}
+div.stButton > button[kind="primary"]:hover,
+div.stButton > button[kind="primary"]:active,
+div.stButton > button[kind="primary"]:focus:not(:active) {
+    background: $primary_bg;
+    border: 1px solid $primary_border;
+    border-left: 4px solid $accent;
+    color: $accent;
+}
+/* 三个紧凑指标卡片 */
+.metric-row { display: flex; gap: 12px; margin: 4px 0 16px 0; }
+.metric-card {
+    flex: 1;
+    background: $card_bg;
+    border: 1px solid $border;
+    border-radius: 8px;
+    padding: 14px 16px;
+}
+.metric-card .label { font-size: 0.8rem; color: $muted; }
+.metric-card .value { font-size: 1.6rem; font-weight: 700; margin: 2px 0; color: $text; }
+.metric-card .value.pos { color: $accent; }
+.metric-card .value.neg { color: $danger; }
+.metric-card .value.neu { color: $muted; }
+.metric-card .tag  { font-size: 0.78rem; color: $muted; }
+.metric-card .hint { font-size: 0.72rem; color: $hint; margin-top: 6px; }
+
+/* 「刷新数据」按钮：仿 shadcn outline 变体——白底+细灰描边+圆角+淡投影，
+   hover 变浅灰底（而非全局 secondary 的蓝字）。用 key 类 .st-key-refresh_btn
+   精准命中这一个按钮，不影响事件卡片。需 Streamlit ≥ 1.39（key 类支持）。
+   选择器带足特异性，压过上面 button[kind="secondary"] 的规则。 */
+.st-key-refresh_btn div.stButton > button[kind="secondary"] {
+    background: $card_bg;
+    border: 1px solid $border;
+    border-radius: 8px;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
+    color: $text;
+    font-weight: 500;
+    transition: background-color 0.15s ease, border-color 0.15s ease;
+}
+.st-key-refresh_btn div.stButton > button[kind="secondary"]:hover,
+.st-key-refresh_btn div.stButton > button[kind="secondary"]:focus:not(:active) {
+    background: $hover_bg;
+    border-color: $border;
+    color: $text;
+}
+.st-key-refresh_btn div.stButton > button[kind="secondary"]:active {
+    background: $active_bg;
+    border-color: $border;
+    color: $text;
+}
+</style>
+""")
+
+
+def build_theme_css(colors: dict = None) -> str:
+    """把颜色 token 注入 CSS 模板，返回完整 <style> 串。"""
+    return _CSS_TEMPLATE.substitute(colors or COLORS)
