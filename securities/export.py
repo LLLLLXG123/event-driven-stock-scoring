@@ -31,7 +31,7 @@ def events_to_csv(events: List[NewsEvent],
         a = analyses_map.get(e.id)
         base = [e.title, e.source or "", e.publish_time or "", f"{e.score:.1f}"]
         if a is None:
-            w.writerow(base + ["", "", "", "", "", "", "", "", "", e.url or ""])
+            w.writerow(base + [""] * 9 + [e.url or ""])
         else:
             w.writerow(base + [
                 a.event_type or "", a.industry_chain or "",
@@ -42,3 +42,32 @@ def events_to_csv(events: List[NewsEvent],
                 e.url or "",
             ])
     return buf.getvalue()
+
+
+def events_to_markdown(events: List[NewsEvent],
+                       analyses_map: Dict[int, Analysis],
+                       strong: float = 2.0) -> str:
+    ts = datetime.now().strftime("%Y-%m-%d %H:%M")
+    lines = [f"# 事件导出 · {ts} · 共 {len(events)} 条", ""]
+    for i, e in enumerate(events, 1):
+        lines.append(f"## {i}. {e.title}（权重 {e.score:.1f}）")
+        meta = f"- 来源 {e.source or '—'} · {e.publish_time or '—'}"
+        if e.url:
+            meta += f" · [原文]({e.url})"
+        lines.append(meta)
+        a = analyses_map.get(e.id)
+        if a is None:
+            lines.append("- （未生成深度解析）")
+            lines.append("")
+            continue
+        lines.append(f"- 事件类型 {a.event_type or '—'} ｜ 产业链 {a.industry_chain or '—'}")
+        s_label = direction_info(a.short_term_score, strong)[0]
+        l_label = direction_info(a.long_term_score, strong)[0]
+        lines.append(f"- 短期 {a.short_term_score:+.1f}（{s_label}）｜ "
+                     f"长期 {a.long_term_score:+.1f}（{l_label}）｜ "
+                     f"置信度 {a.confidence:.0%}")
+        lines.append(f"- 受益 {_fmt_targets(a.beneficiaries) or '—'}")
+        lines.append(f"- 受损 {_fmt_targets(a.losers) or '—'}")
+        lines.append(f"- 短期理由 {a.short_term_reason or '—'}｜ 长期理由 {a.long_term_reason or '—'}")
+        lines.append("")
+    return "\n".join(lines)

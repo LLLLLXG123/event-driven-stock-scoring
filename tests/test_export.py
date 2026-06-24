@@ -1,7 +1,7 @@
 import csv
 import io
 
-from securities.export import CSV_HEADER, events_to_csv
+from securities.export import CSV_HEADER, events_to_csv, events_to_markdown
 from securities.models import Analysis, NewsEvent
 
 
@@ -44,3 +44,27 @@ def test_csv_unanalyzed_event_has_empty_analysis_cols():
     d = dict(zip(CSV_HEADER, row))
     assert d["标题"] == "央行降准" and d["权重"] == "8.5"
     assert d["事件类型"] == "" and d["受益标的"] == "" and d["短期情绪"] == ""
+
+
+def test_markdown_has_section_direction_and_confidence():
+    md = events_to_markdown([_ev(1)], {1: _an(1)})
+    assert "## 1. 央行降准（权重 8.5）" in md
+    assert "短期 +3.0（偏利好）" in md       # 3.0 >= strong(2)
+    assert "长期 -2.0（偏利空）" in md       # -2.0 <= -strong
+    assert "置信度 60%" in md
+    assert "受益 招行(600036): 息差扩大；平安" in md
+    assert "[原文](http://x)" in md
+
+
+def test_markdown_unanalyzed_event_marks_no_analysis():
+    md = events_to_markdown([_ev(1)], {})
+    assert "（未生成深度解析）" in md
+    assert "事件类型" not in md             # 不输出解析行
+
+
+def test_markdown_omits_link_when_no_url():
+    e = NewsEvent(id=1, title="无链接", content="", source="新浪",
+                  url="", publish_time="2026-06-08T09:00:00",
+                  fetched_at="t", score=3.0)
+    md = events_to_markdown([e], {})
+    assert "[原文]" not in md
