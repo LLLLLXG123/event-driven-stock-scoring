@@ -1,3 +1,5 @@
+import logging
+
 from securities.crawler import normalize_news
 from securities.models import NewsEvent
 
@@ -41,17 +43,19 @@ def test_fill_title_from_content_for_sina():
     assert raw[1]["标题"] == "已有标题"
 
 
-def test_fetch_all_tolerates_single_source_failure(monkeypatch, capsys):
+def test_fetch_all_tolerates_single_source_failure(monkeypatch, caplog):
     def ok():
         return [NewsEvent(title="A", content="", source="s1", url="u",
                           publish_time="t", fetched_at="t2")]
     def boom():
         raise RuntimeError("接口挂了")
     monkeypatch.setattr(crawler, "_FETCHERS", [ok, boom])
-    events = crawler.fetch_all()
+    with caplog.at_level(logging.WARNING):
+        events = crawler.fetch_all()
     assert len(events) == 1 and events[0].title == "A"
-    out = capsys.readouterr().out
-    assert "boom" in out and "接口挂了" in out
+    # 告警走 logging（可分级、可定向），不再是裸 print
+    assert "boom" in caplog.text and "接口挂了" in caplog.text
+    assert any(r.levelname == "WARNING" for r in caplog.records)
 
 
 def test_fetch_all_respects_enabled_subset(monkeypatch):

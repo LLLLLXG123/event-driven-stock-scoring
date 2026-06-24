@@ -1,7 +1,10 @@
+import logging
 from datetime import datetime
 from typing import List, Dict, Any, Optional
 
 from securities.models import NewsEvent
+
+logger = logging.getLogger(__name__)
 
 # akshare 列名 → 我们字段 的映射（不同接口列名可能不同，集中在此便于调整）
 _COLMAP = {
@@ -118,5 +121,5 @@ def fetch_all(enabled: Optional[set] = None) -> List[NewsEvent]:
         try:
             events.extend(fetch())
         except Exception as exc:  # akshare 接口偶发不可用/改名
-            print(f"警告：{fetch.__name__} 抓取失败：{exc}")
+            logger.warning("%s 抓取失败：%s", fetch.__name__, exc)
     return events
