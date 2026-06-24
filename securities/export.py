@@ -2,7 +2,7 @@
 import csv
 import io
 from datetime import datetime
-from typing import Dict, List
+from typing import Dict, List, Optional
 
 from securities.models import Analysis, NewsEvent
 from securities.views import direction_info
@@ -12,7 +12,7 @@ CSV_HEADER = ["标题", "来源", "发布时间", "权重", "事件类型", "产
               "短期理由", "长期理由", "原文链接"]
 
 
-def _fmt_targets(items) -> str:
+def _fmt_targets(items: Optional[List[dict]]) -> str:
     """[{name,code,reason}] -> "名称(代码): 理由；…"；空列表 -> 空串。"""
     parts = []
     for it in items or []:

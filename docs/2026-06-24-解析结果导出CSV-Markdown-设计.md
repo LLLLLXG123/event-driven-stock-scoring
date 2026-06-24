@@ -57,7 +57,7 @@ def events_to_markdown(events: List[NewsEvent],
 ```
 
 - 顺序号按 `events` 顺序（即榜单权重序）。
-- 方向标注文字（偏利好/偏利空/中性·影响有限）由 `views.direction_info(score, strong)` 给出。
+- 方向标注文字（偏利好/偏利空/中性、影响有限）由 `views.direction_info(score, strong)` 给出，实际返回「中性/影响有限」。
 - 无原文链接时省略 `· [原文](…)` 段。
 - 受益/受损为空列表输出 `—`。
 - **未解析事件**：只输出标题行 + 来源/时间/原文行，再加一行 `- （未生成深度解析）`，不输出解析相关行。
