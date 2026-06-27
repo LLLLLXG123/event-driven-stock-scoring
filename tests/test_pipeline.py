@@ -1,7 +1,7 @@
 import json
 from securities.models import NewsEvent, Analysis
 from securities.storage import Storage
-from securities.pipeline import run_pipeline, refresh_data
+from securities.pipeline import run_pipeline, refresh_data, fetch_and_ingest
 
 
 CONFIG = {"top_n": 1}
@@ -102,6 +102,18 @@ def test_refresh_data_runs_pipeline_and_returns_count(tmp_path):
     assert n == 2                       # 返回抓取条数
     assert len(db.get_events()) == 2    # 已入库
     assert llm.calls == 1               # top_n=1，只解析榜首
+
+
+def test_fetch_and_ingest_stores_without_analyzing(tmp_path):
+    # app 刷新入口：只抓取+去重+入库，不预解析（解析改按需，点开才触发）
+    db = Storage(str(tmp_path / "t.db"))
+    db.init_db()
+    fake_events = [ev("降准利好"), ev("发改委发文")]
+    n = fetch_and_ingest(db, CONFIG, KB, fetch=lambda: fake_events)
+    assert n == 2                       # 返回抓取条数
+    assert len(db.get_events()) == 2    # 已入库
+    # 关键：没有任何事件被解析
+    assert all(db.get_analysis_for_event(e.id) is None for e in db.get_events())
 
 
 from securities.pipeline import _enabled_sources

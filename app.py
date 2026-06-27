@@ -105,6 +105,28 @@ def load_more():
     st.session_state.visible_count += LOAD_MORE_STEP
 
 
+@st.cache_resource
+def get_llm():
+    """LLM 客户端每进程建一次、复用，避免每次按需解析都重建 + 重读 .env。"""
+    from dotenv import load_dotenv
+    from securities.llm_client import LLMClient
+    load_dotenv()
+    return LLMClient()
+
+
+def analyze_on_demand(event):
+    """按需解析：库里没有该事件解析时，实时调一次 API 并存库。失败返回 None（已弹错误）。"""
+    from securities.analysis import analyze_event
+    try:
+        with st.spinner("正在生成 AI 解析（约几秒）…"):
+            analysis = analyze_event(event, get_llm(), evidence=event.score_detail)
+        db.save_analysis(analysis)
+        return analysis
+    except Exception as exc:
+        st.error(f"解析失败：{exc}\n\n请检查 .env 的 DEEPSEEK_API_KEY、网络后重试。")
+        return None
+
+
 def render_detail(event, container):
     """在卡片下方的容器里渲染事件详情。"""
     with container:
@@ -122,9 +144,9 @@ def render_detail(event, container):
 
         analysis = db.get_analysis_for_event(event.id)
         if analysis is None:
-            st.caption("该事件不在 Top N，暂未生成深度解析。"
-                       "可在 `config/scoring.yaml` 调大 `top_n` 后重跑流水线。")
-            return
+            analysis = analyze_on_demand(event)
+            if analysis is None:
+                return
 
         st.markdown(metric_cards_html(analysis), unsafe_allow_html=True)
 
@@ -157,9 +179,10 @@ with st.popover("说明"):
         "- **短期情绪**：对未来约 1–5 个交易日情绪面的影响，-5（利空）~ +5（利好）。\n"
         "- **长期趋势**：对基本面/趋势的影响，-5 ~ +5。\n"
         "- **置信度**：模型对本次判断的把握，0%~100%。\n"
-        "- 只有榜单 **Top N** 事件会调用 AI 生成深度解析。"
+        "- **点开任意一条**新闻即按需生成 AI 深度解析；已解析的会缓存，再点秒开。"
     )
-    st.caption("更新数据：命令行运行 `python -m securities.pipeline`，再刷新本页。")
+    st.caption("更新数据：点右上角「刷新数据」抓取最新新闻入库；"
+               "也可命令行 `python -m securities.pipeline`（含预解析）。")
 
 col_title, col_refresh = st.columns([4, 1])
 with col_title:
@@ -173,21 +196,20 @@ with col_refresh:
 if refresh:
     from dotenv import load_dotenv
 
-    from securities.llm_client import LLMClient
-    from securities.pipeline import load_config_kb, refresh_data
+    from securities.pipeline import fetch_and_ingest, load_config_kb
 
     load_dotenv()
     try:
         config, kb = load_config_kb()
-        with st.spinner("正在抓取并解析，请稍候…"):
-            n = refresh_data(db, LLMClient(), config, kb)
-        st.success(f"完成：抓取 {n} 条，已去重入库并更新榜单。")
+        with st.spinner("正在抓取新闻并入库…"):
+            n = fetch_and_ingest(db, config, kb)
+        st.success(f"完成：抓取 {n} 条，已去重入库并更新榜单。"
+                   "点开感兴趣的新闻即可生成 AI 解析。")
         st.rerun()
-    except Exception as exc:  # 网络/接口/API key 等问题都不该把页面打挂
+    except Exception as exc:  # 网络/接口问题都不该把页面打挂
         st.error(
             f"刷新失败：{exc}\n\n"
-            "请检查：.env 中的 DEEPSEEK_API_KEY 是否有效、网络是否正常，"
-            "或稍后重试（akshare 接口可能临时不可用）。"
+            "请检查网络是否正常，或稍后重试（akshare 接口可能临时不可用）。"
         )
 
 events = db.get_events(limit=EVENT_FETCH_LIMIT)

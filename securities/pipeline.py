@@ -7,9 +7,12 @@ from securities.analysis import analyze_event
 from securities.dedup import dedup_events
 
 
-def run_pipeline(raw_events: List[NewsEvent], db: Storage, llm,
-                 config: Dict[str, Any], kb: Dict[str, Any]) -> None:
-    """抓到的事件 → v2 打分 → 跨源去重 → 入库 → 对 Top N 中尚未解析的调 LLM 解析。"""
+def ingest_events(raw_events: List[NewsEvent], db: Storage,
+                  config: Dict[str, Any], kb: Dict[str, Any]) -> None:
+    """抓到的事件 → v2 打分 → 跨源去重 → 入库。**不含 AI 解析**。
+
+    app 刷新走这条快路径（解析改按需，点开某条才调 LLM，见 app.analyze_on_demand）。
+    """
     ranked = rank_events(raw_events, kb)
     th = (config or {}).get("thresholds", {})
     days = int(th.get("dedup_window_days", 3))
@@ -20,6 +23,9 @@ def run_pipeline(raw_events: List[NewsEvent], db: Storage, llm,
         db.update_event_source(event_id, merged)
     db.save_events(fresh)
 
+
+def analyze_top_n(db: Storage, llm, config: Dict[str, Any]) -> None:
+    """对榜单 Top N 中尚未解析的调 LLM 解析。命令行预解析用；app 已改按需。"""
     stored = db.get_events()
     top_n = int(config.get("top_n", 8))
     for event in stored[:top_n]:
@@ -27,6 +33,13 @@ def run_pipeline(raw_events: List[NewsEvent], db: Storage, llm,
             continue
         analysis = analyze_event(event, llm, evidence=event.score_detail)
         db.save_analysis(analysis)
+
+
+def run_pipeline(raw_events: List[NewsEvent], db: Storage, llm,
+                 config: Dict[str, Any], kb: Dict[str, Any]) -> None:
+    """抓到的事件 → v2 打分 → 跨源去重 → 入库 → 对 Top N 调 LLM 解析（整链，命令行用）。"""
+    ingest_events(raw_events, db, config, kb)
+    analyze_top_n(db, llm, config)
 
 
 def refresh_data(db: Storage, llm, config: Dict[str, Any], kb: Dict[str, Any],
@@ -42,6 +55,22 @@ def refresh_data(db: Storage, llm, config: Dict[str, Any], kb: Dict[str, Any],
         fetch = lambda: fetch_all(enabled=enabled)
     events = fetch()
     run_pipeline(events, db, llm, config, kb)
+    return len(events)
+
+
+def fetch_and_ingest(db: Storage, config: Dict[str, Any], kb: Dict[str, Any],
+                     fetch=None) -> int:
+    """app 刷新入口：只抓取 + 去重 + 入库，**不解析**（解析改按需）。返回抓取条数。
+
+    比 refresh_data 快很多——不含 Top N 的串行 LLM 调用，刷新不再整页冻结几十秒。
+    fetch 默认 crawler.fetch_all；可注入假对象便于单测。异常向上抛，由调用方兜底。
+    """
+    if fetch is None:
+        from securities.crawler import fetch_all
+        enabled = _enabled_sources(config)
+        fetch = lambda: fetch_all(enabled=enabled)
+    events = fetch()
+    ingest_events(events, db, config, kb)
     return len(events)
 
 
