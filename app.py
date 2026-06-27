@@ -7,13 +7,20 @@ import yaml
 from securities.storage import Storage
 from securities.theme import build_theme_css
 from securities.export import events_to_csv, events_to_markdown
-from securities.views import direction_info, filter_events, overview_stats
+from securities.views import (direction_info, filter_events, overview_stats,
+                              paginate_events)
 
 st.set_page_config(page_title="事件驱动选股", layout="wide")
 
 # get_events 一次拉取上限：实现细节（非业务可调），按原则 3 留代码顶部常量。
 # 数据量涨上来后应改分页（见设计文档 原则 9，本轮记账不做）。
 EVENT_FETCH_LIMIT = 2000
+
+# 中栏一次渲染的事件数上限：Streamlit 每次点击都整页 rerun 重建全部按钮，
+# 列表过长（库内上千条）会卡到「点不开」（见 docs/2026-06-27 体检 A4）。
+# 默认只渲染前 N 条，底部「加载更多」每次 +STEP。
+DEFAULT_VISIBLE = 30
+LOAD_MORE_STEP = 30
 
 
 @st.cache_resource
@@ -91,6 +98,11 @@ def toggle_event(event_id):
         st.session_state.expanded_id = None
     else:
         st.session_state.expanded_id = event_id
+
+
+def load_more():
+    """「加载更多」：多渲染一批事件（每次 +LOAD_MORE_STEP）。"""
+    st.session_state.visible_count += LOAD_MORE_STEP
 
 
 def render_detail(event, container):
@@ -187,6 +199,8 @@ analyzed_ids = db.get_analyzed_ids()
 
 if "expanded_id" not in st.session_state:
     st.session_state.expanded_id = None
+if "visible_count" not in st.session_state:
+    st.session_state.visible_count = DEFAULT_VISIBLE
 
 col_filter, col_list, col_stats = st.columns([1.1, 2.6, 1.2], gap="large")
 
@@ -214,7 +228,8 @@ filtered = filter_events(events, analyzed_ids, keyword=keyword,
 with col_list:
     if not filtered:
         st.info("无匹配事件，试试放宽筛选条件。")
-    for e in filtered:
+    visible, remaining = paginate_events(filtered, st.session_state.visible_count)
+    for e in visible:
         expanded = e.id == st.session_state.expanded_id
         meta = f"{e.source} · {e.publish_time} · 权重 {e.score:.1f}"
         if e.id in analyzed_ids:
@@ -230,6 +245,9 @@ with col_list:
         st.caption(meta)
         if expanded:
             render_detail(e, st.container(border=True))
+    if remaining > 0:
+        st.button(f"加载更多（还有 {remaining} 条）", key="load_more_btn",
+                  use_container_width=True, on_click=load_more)
 
 # ---------- 右栏：概览（口径跟随筛选结果） ----------
 with col_stats:

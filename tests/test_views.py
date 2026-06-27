@@ -1,7 +1,8 @@
 from datetime import date
 
 from securities.models import Analysis, NewsEvent
-from securities.views import direction_info, filter_events, overview_stats
+from securities.views import (direction_info, filter_events, overview_stats,
+                              paginate_events)
 
 
 def test_direction_info_default_threshold():
@@ -156,3 +157,31 @@ def test_filter_sources_matches_merged_field():
 def test_filter_sources_none_means_no_filter():
     events = [make_event(id=1)]
     assert filter_events(events, analyzed_ids=set(), sources=None) == events
+
+
+def test_paginate_truncates_and_reports_remaining():
+    # 渲染量限制：超过可见数时只取前 N 条，并报告还剩多少（供「加载更多」）
+    events = [make_event(id=i) for i in range(1, 6)]  # 5 条
+    visible, remaining = paginate_events(events, 3)
+    assert [e.id for e in visible] == [1, 2, 3]
+    assert remaining == 2
+
+
+def test_paginate_count_ge_total_returns_all_no_remaining():
+    events = [make_event(id=1), make_event(id=2)]
+    visible, remaining = paginate_events(events, 5)
+    assert visible == events
+    assert remaining == 0
+
+
+def test_paginate_exact_boundary_no_remaining():
+    events = [make_event(id=1), make_event(id=2), make_event(id=3)]
+    visible, remaining = paginate_events(events, 3)
+    assert visible == events
+    assert remaining == 0
+
+
+def test_paginate_empty_list():
+    visible, remaining = paginate_events([], 30)
+    assert visible == []
+    assert remaining == 0

@@ -45,6 +45,20 @@ def filter_events(events: List[NewsEvent], analyzed_ids: Set[int],
     return out
 
 
+def paginate_events(events: List[NewsEvent],
+                    visible_count: int) -> Tuple[List[NewsEvent], int]:
+    """渲染量限制：只取前 visible_count 条用于渲染，返回 (可见列表, 还剩多少)。
+
+    Streamlit 每次点击都整页 rerun 重建全部按钮，列表一大就卡（见
+    docs/2026-06-27 体检 A4）。中栏改为默认只渲染前 N 条，剩余数供「加载更多」。
+    visible_count >= 列表长度时返回全部、剩余 0。
+    """
+    n = max(0, visible_count)
+    visible = events[:n]
+    remaining = max(0, len(events) - n)
+    return visible, remaining
+
+
 def _publish_date(publish_time: str) -> Optional[date]:
     """ISO 串取日期部分；解析失败返回 None（启用日期筛选时这类脏数据被排除）。"""
     try:
