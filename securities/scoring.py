@@ -1,6 +1,9 @@
-from typing import Any, Dict, List, Tuple
+from datetime import date
+from typing import Any, Dict, List, Optional, Tuple
 
 from securities.models import NewsEvent
+
+DEFAULT_HALF_LIFE_DAYS = 14  # 未命中事件类型时的兜底半衰期
 
 # 仅正文命中的折扣：正文长、杂词多，命中可信度低于标题
 CONTENT_DISCOUNT = 0.6
@@ -39,6 +42,65 @@ def score_event(event: NewsEvent, kb: Dict[str, Any]) -> Tuple[float, Dict[str, 
 def rank_events(events: List[NewsEvent], kb: Dict[str, Any]) -> List[NewsEvent]:
     for e in events:
         e.score, e.score_detail = score_event(e, kb)
+    return sorted(events, key=lambda e: e.score, reverse=True)
+
+
+# ── 时效维度（C3）：榜单分 = 重要性 base × 时效因子，时效按「当天」动态算 ──────────
+
+def half_life_map(kb: Dict[str, Any]) -> Dict[str, float]:
+    """从知识库的事件类型档提取 {档名: 半衰期天数}。没标 half_life_days 的档不计入。"""
+    et = (kb or {}).get("dimensions", {}).get("event_type", {})
+    return {t["name"]: float(t["half_life_days"])
+            for t in et.get("tiers", []) if t.get("half_life_days")}
+
+
+def _safe_date(s: Any) -> Optional[date]:
+    """ISO 串取日期部分；解析失败返回 None。"""
+    try:
+        return date.fromisoformat(str(s)[:10])
+    except (ValueError, TypeError):
+        return None
+
+
+def freshness_factor(event: NewsEvent, today: date, hl_map: Dict[str, float],
+                     default_half_life_days: float = DEFAULT_HALF_LIFE_DAYS) -> float:
+    """时效因子 = 0.5^(age/half_life) ∈ (0,1]。
+
+    half_life 取事件命中的事件类型档（event.score_detail['event_type']['tier']）对应
+    的半衰期，未命中或不在 hl_map 时用 default。发布日解析不出 → 返回 1.0（不衰减，
+    避免脏数据被误杀）。用命中档名 + hl_map 实时查，旧数据无需重打分即可按类型衰减。
+    """
+    d = _safe_date(event.publish_time)
+    if d is None:
+        return 1.0
+    age = max(0, (today - d).days)
+    tier = ((event.score_detail or {}).get("event_type") or {}).get("tier")
+    hl = hl_map.get(tier, default_half_life_days)
+    if hl <= 0:
+        return 1.0
+    return 0.5 ** (age / hl)
+
+
+def apply_timeliness(events: List[NewsEvent], today: date, hl_map: Dict[str, float],
+                     default_half_life_days: float = DEFAULT_HALF_LIFE_DAYS
+                     ) -> List[NewsEvent]:
+    """按当天把每条的 score 改成「重要性 × 时效因子」综合分并降序重排。
+
+    base（原 score=纯重要性）连同 age/半衰期/时效因子记入 score_detail['_timeliness']
+    供详情区透明展示。原地修改传入对象（来自 db 查询的新对象，不影响库内 base）。
+    """
+    for e in events:
+        base = e.score
+        fresh = freshness_factor(e, today, hl_map, default_half_life_days)
+        e.score = round(base * fresh, 2)
+        d = _safe_date(e.publish_time)
+        tier = ((e.score_detail or {}).get("event_type") or {}).get("tier")
+        e.score_detail = {**(e.score_detail or {}), "_timeliness": {
+            "base": base,
+            "freshness": round(fresh, 3),
+            "age_days": (today - d).days if d else None,
+            "half_life_days": hl_map.get(tier, default_half_life_days),
+        }}
     return sorted(events, key=lambda e: e.score, reverse=True)
 
 

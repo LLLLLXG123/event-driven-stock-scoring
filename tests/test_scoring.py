@@ -4,8 +4,11 @@ import pathlib
 import pytest
 
 from securities.models import NewsEvent
+from datetime import date
+
 from securities.scoring import (score_event, rank_events,
-                                load_knowledge_base, validate_knowledge_base)
+                                load_knowledge_base, validate_knowledge_base,
+                                freshness_factor, half_life_map, apply_timeliness)
 
 # 锚定到项目根，pytest 在任意目录下跑都能找到词库
 KB_PATH = str(pathlib.Path(__file__).resolve().parent.parent
@@ -22,8 +25,8 @@ KB = {
             {"name": "传闻观点", "score": 0.5, "words": ["建议"]},
         ]},
         "event_type": {"label": "事件类型", "weight": 0.25, "tiers": [
-            {"name": "货币政策", "score": 3.0, "words": ["降准"]},
-            {"name": "业绩经营", "score": 1.0, "words": ["涨停"]},
+            {"name": "货币政策", "score": 3.0, "words": ["降准"], "half_life_days": 60},
+            {"name": "业绩经营", "score": 1.0, "words": ["涨停"], "half_life_days": 5},
         ]},
         "impact_scope": {"label": "影响范围", "weight": 0.15, "tiers": [
             {"name": "全市场宏观", "score": 2.0, "words": ["A股"]},
@@ -121,3 +124,52 @@ def test_validate_rejects_empty_words():
     kb["dimensions"]["entity_level"]["tiers"][0]["words"] = []
     with pytest.raises(ValueError):
         validate_knowledge_base(kb)
+
+
+# ── 时效维度（C3）：榜单分 = 重要性 base × 时效因子 0.5^(age/half_life) ──────────
+
+def _dated(title, publish, tier=None, score=5.0):
+    e = NewsEvent(title=title, content="", source="x", url="u",
+                  publish_time=publish, fetched_at="t")
+    e.score = score
+    e.score_detail = {"event_type": {"tier": tier}} if tier else {}
+    return e
+
+
+def test_half_life_map_extracted_from_kb():
+    assert half_life_map(KB) == {"货币政策": 60, "业绩经营": 5}
+
+
+def test_freshness_today_is_one():
+    e = _dated("x", "2026-06-27", tier="货币政策")
+    assert freshness_factor(e, date(2026, 6, 27), {"货币政策": 60}) == 1.0
+
+
+def test_freshness_at_one_half_life_is_half():
+    e = _dated("x", "2026-06-22", tier="业绩经营")     # 5 天前，半衰期 5
+    assert freshness_factor(e, date(2026, 6, 27), {"业绩经营": 5}) == pytest.approx(0.5)
+
+
+def test_freshness_unparsable_date_no_decay():
+    e = _dated("x", "坏数据", tier="货币政策")
+    assert freshness_factor(e, date(2026, 6, 27), {"货币政策": 60}) == 1.0
+
+
+def test_freshness_unknown_tier_uses_default():
+    e = _dated("x", "2026-06-13", tier="未知类型")      # 14 天前，default 14 → 0.5
+    assert freshness_factor(e, date(2026, 6, 27), {},
+                            default_half_life_days=14) == pytest.approx(0.5)
+
+
+def test_apply_timeliness_combines_score_and_sorts():
+    # 货币政策大新闻(base8,半衰期60)30天前 vs 普通业绩(base3,半衰期5)今天
+    old_big = _dated("货币政策", "2026-05-28", tier="货币政策", score=8.0)
+    new_small = _dated("业绩", "2026-06-27", tier="业绩经营", score=3.0)
+    out = apply_timeliness([new_small, old_big], date(2026, 6, 27),
+                           {"货币政策": 60, "业绩经营": 5})
+    assert out[0].title == "货币政策"                  # 30天前的大事仍排前
+    assert out[0].score == pytest.approx(5.66, abs=0.05)   # 8 × 0.5^0.5
+    assert out[1].score == 3.0                          # 今天的小事
+    # 拆解记入 _timeliness 供详情区透明展示，base 保留
+    assert out[0].score_detail["_timeliness"]["base"] == 8.0
+    assert out[0].score_detail["_timeliness"]["age_days"] == 30

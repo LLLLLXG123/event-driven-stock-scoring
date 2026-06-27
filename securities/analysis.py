@@ -27,9 +27,10 @@ def format_evidence(evidence: Optional[Dict]) -> str:
     """把评分证据链转成一段给 LLM 的提示文字。无证据返回空串。"""
     if not evidence:
         return ""
+    # 只取打分维度；跳过 _ 开头的元数据键（如 C3 注入的 _timeliness，无 label/word 等字段）
     parts = [f"{v['label']}={v['word']}（{v['tier']}档，命中{v['where']}）"
-             for v in evidence.values()]
-    return "规则打分依据：" + "；".join(parts)
+             for k, v in evidence.items() if not k.startswith("_")]
+    return "规则打分依据：" + "；".join(parts) if parts else ""
 
 
 def build_messages(event: NewsEvent, evidence: Optional[Dict] = None) -> List[Dict[str, str]]:

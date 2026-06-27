@@ -62,6 +62,21 @@ def test_build_messages_injects_evidence():
     assert "规则打分依据" not in build_messages(e)[1]["content"]
 
 
+def test_format_evidence_skips_underscore_meta_keys():
+    # score_detail 含 C3 注入的 _timeliness（无 label 等维度字段），证据格式化不应炸
+    from securities.analysis import format_evidence
+    evidence = {
+        "entity_level": {"label": "主体层级", "word": "央行",
+                         "tier": "国家核心", "where": "标题", "sub_score": 3.0},
+        "_timeliness": {"base": 8.0, "freshness": 0.7,
+                        "age_days": 30, "half_life_days": 60},
+    }
+    text = format_evidence(evidence)
+    assert "主体层级=央行" in text
+    assert "_timeliness" not in text
+    assert "base" not in text
+
+
 def test_system_prompt_contains_rubric_and_reason_fields():
     from securities.analysis import _SYSTEM
     assert "short_term_reason" in _SYSTEM

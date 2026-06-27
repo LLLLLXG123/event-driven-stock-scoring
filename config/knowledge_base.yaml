@@ -194,6 +194,7 @@ dimensions:
     tiers:
     - name: 货币政策
       score: 3.0
+      half_life_days: 60      # 时效半衰期：影响深远持久，一月前仍可稳居前列
       words:
       - 降准
       - 降息
@@ -219,6 +220,7 @@ dimensions:
       - 宏观审慎评估
     - name: 财政产业政策
       score: 2.5
+      half_life_days: 45
       words:
       - 减税
       - 降费
@@ -245,6 +247,7 @@ dimensions:
       - 财政逆周期调节
     - name: 行业供需贸易
       score: 2.0
+      half_life_days: 21
       words:
       - 关税
       - 涨价
@@ -269,6 +272,7 @@ dimensions:
       - 囤货居奇
     - name: 公司重大事项
       score: 1.5
+      half_life_days: 10
       words:
       - 并购
       - 重组
@@ -293,6 +297,7 @@ dimensions:
       - 控制权变更
     - name: 业绩经营
       score: 1.0
+      half_life_days: 5       # 影响短暂，几天后即被当天新事盖过
       words:
       - 业绩
       - 净利润

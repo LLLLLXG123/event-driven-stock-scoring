@@ -7,6 +7,7 @@ thresholds:
   sim_threshold: 0.75      # 跨源去重：同日归一化标题相似度达此值即判重。调低更激进（可能误合不同事件），调高更保守（漏合改写稿）
   dedup_window_days: 3     # 去重比对回看天数：与库内近 N 天事件查重
   direction_strong: 2      # 方向标注阈值：分数 |x| >= 此值标偏利好/偏利空，之间为中性
+  default_half_life_days: 14  # 时效：未命中事件类型时的兜底半衰期（天）。各事件类型半衰期在 knowledge_base.yaml 的 event_type 档上
 
 # 数据源开关：false 的源不抓取。某源接口 404 时把它设 false，
 # 免得 akshare 反复重试把整条流水线/刷新拖死；接口恢复后改回 true。

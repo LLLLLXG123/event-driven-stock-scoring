@@ -7,6 +7,7 @@ import yaml
 from securities.storage import Storage
 from securities.theme import build_theme_css
 from securities.export import events_to_csv, events_to_markdown
+from securities.scoring import apply_timeliness, half_life_map, load_knowledge_base
 from securities.views import (direction_info, filter_events, overview_stats,
                               paginate_events)
 
@@ -42,8 +43,29 @@ def _direction_strong() -> float:
         return 2.0
 
 
+def _default_half_life() -> float:
+    """时效兜底半衰期（未命中事件类型时用），业务可调，读 config/scoring.yaml。"""
+    try:
+        with open("config/scoring.yaml", encoding="utf-8") as f:
+            cfg = yaml.safe_load(f) or {}
+        return float((cfg.get("thresholds") or {}).get("default_half_life_days", 14))
+    except (OSError, ValueError, TypeError):
+        return 14.0
+
+
+@st.cache_resource
+def get_half_life_map():
+    """从知识库提取 {事件类型: 半衰期天数}，每进程读一次。"""
+    try:
+        return half_life_map(load_knowledge_base("config/knowledge_base.yaml"))
+    except Exception:
+        return {}
+
+
 db = get_storage()
 DIRECTION_STRONG = _direction_strong()
+DEFAULT_HALF_LIFE = _default_half_life()
+HALF_LIFE_MAP = get_half_life_map()
 
 # ---------- 全局样式：配色 token 与 CSS 集中在 securities/theme.py ----------
 st.markdown(build_theme_css(), unsafe_allow_html=True)
@@ -135,10 +157,21 @@ def render_detail(event, container):
             top += f" · [查看原文 ↗]({event.url})"
         st.markdown(top)
         if event.score_detail:
-            basis = "；".join(
-                f"{v['label']}·{v['tier']}（{v['word']}）"
-                for v in event.score_detail.values())
-            st.caption(f"评分依据：{basis}")
+            dims = {k: v for k, v in event.score_detail.items()
+                    if not k.startswith("_")}
+            if dims:
+                basis = "；".join(
+                    f"{v['label']}·{v['tier']}（{v['word']}）"
+                    for v in dims.values())
+                st.caption(f"评分依据：{basis}")
+            t = event.score_detail.get("_timeliness")
+            if t:
+                age = t.get("age_days")
+                age_txt = f"{age} 天前" if age is not None else "发布时间未知"
+                st.caption(
+                    f"时效：重要性 {t['base']:.1f} × 新鲜度 {t['freshness']:.2f}"
+                    f"（{age_txt}，半衰期 {int(t['half_life_days'])} 天）"
+                    f"= 权重 {event.score:.1f}")
         with st.expander("新闻原文", expanded=False):
             st.write(event.content)
 
@@ -216,6 +249,8 @@ events = db.get_events(limit=EVENT_FETCH_LIMIT)
 if not events:
     st.info("还没有数据。点上方“刷新数据”，或在命令行运行：`python -m securities.pipeline`")
     st.stop()
+# 按当天动态算「重要性 × 时效」综合分并重排：影响持久的旧闻仍靠前，不重要的随时间下沉
+events = apply_timeliness(events, date.today(), HALF_LIFE_MAP, DEFAULT_HALF_LIFE)
 
 analyzed_ids = db.get_analyzed_ids()
 
