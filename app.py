@@ -7,6 +7,7 @@ import yaml
 from securities.storage import Storage
 from securities.theme import build_theme_css
 from securities.export import events_to_csv, events_to_markdown
+from securities.live_news import build_news_html, latest_news
 from securities.scoring import apply_timeliness, half_life_map, load_knowledge_base
 from securities.views import (direction_info, filter_events, overview_stats,
                               paginate_events)
@@ -204,6 +205,31 @@ def render_detail(event, container):
             st.write("—")
 
 
+@st.cache_data(ttl=60, show_spinner=False)
+def get_live_news(n: int = 20):
+    """实时资讯流：复用 crawler 抓多源、取最新 n 条。纯展示，不入库不打分。失败返回空。
+
+    @st.cache_data(ttl=60) 缓存 60 秒，避免每次 rerun 都打三个站、降低被限频风险。
+    """
+    from securities.crawler import fetch_all
+    from securities.pipeline import _enabled_sources, load_config_kb
+    try:
+        config, _ = load_config_kb()
+        events = fetch_all(enabled=_enabled_sources(config))
+    except Exception:
+        return []
+    return latest_news(events, n)
+
+
+@st.fragment(run_every=60)
+def render_live_news():
+    """右侧「实时财经资讯」滚动栏，每 60 秒局部自动刷新（fragment，不整页 rerun）。"""
+    st.markdown("**实时财经资讯**")
+    st.caption("来源：东财 / 同花顺 / 新浪")
+    # st.iframe（1.56+ 推荐）替代已弃用的 st.components.v1.html，可直接吃 HTML 字符串
+    st.iframe(build_news_html(get_live_news()), height=460)
+
+
 # ---------- 顶部栏：左上角说明气泡 + 标题 ----------
 with st.popover("说明"):
     st.markdown(
@@ -337,3 +363,6 @@ with col_stats:
         st.caption("样本仅含 Top N 解析，参考为主。")
     if stats["last_fetched"]:
         st.caption(f"最近更新：{stats['last_fetched'][:16].replace('T', ' ')}")
+
+    st.divider()
+    render_live_news()
