@@ -139,6 +139,12 @@ div.stButton > button[kind="primary"]:focus:not(:active) {
     border-color: $border;
     color: $text;
 }
+/* B3 响应式：窄屏/缩放（≤1000px）下三栏竖直堆叠、各满宽，阅读不掉档。
+   全局命中 stHorizontalBlock（标题/主三栏/详情两列）改竖排 + metric-row 指标卡竖排。 */
+@media (max-width: 1000px) {
+    [data-testid="stHorizontalBlock"] { flex-direction: column; }
+    .metric-row { flex-direction: column; }
+}
 </style>
 """)
 

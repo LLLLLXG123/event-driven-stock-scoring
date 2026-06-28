@@ -41,3 +41,10 @@ def test_theme_has_scroll_anchor_margin():
 def test_theme_disables_overflow_anchor():
     css = build_theme_css()
     assert "overflow-anchor: none" in css
+
+
+def test_theme_has_responsive_stacking():
+    css = build_theme_css()
+    assert "@media" in css
+    assert "max-width: 1000px" in css
+    assert "flex-direction: column" in css
