@@ -359,6 +359,10 @@ with col_list:
 
 # ---------- 右栏：概览（口径跟随筛选结果） ----------
 with col_stats:
+    # B9：实时资讯置顶并吸顶（外包 key 容器，CSS .st-key-live_news_panel 做 position:sticky）
+    with st.container(key="live_news_panel"):
+        render_live_news()
+    st.divider()
     # 一次批量查询拿到所有解析，替代逐事件 N+1（保持 filtered 顺序）
     analyses_map = db.get_analyses_for_events(
         [e.id for e in filtered if e.id in analyzed_ids])
@@ -388,6 +392,3 @@ with col_stats:
         st.caption("样本仅含 Top N 解析，参考为主。")
     if stats["last_fetched"]:
         st.caption(f"最近更新：{stats['last_fetched'][:16].replace('T', ' ')}")
-
-    st.divider()
-    render_live_news()
