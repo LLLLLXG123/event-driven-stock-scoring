@@ -9,8 +9,9 @@ Streamlit 无「滚动到某元素」的官方 API。借 st.iframe 的 srcdoc（
   而非注入空 <span> 锚点——后者往 React 虚拟 DOM 塞原始 HTML，rerun 重排触发 removeChild。
 - app 把承载本脚本的 iframe **常驻列表末尾、永不增删**（无目标时吃 NOOP_HTML），
   避免「中途增删元素」再次触发 React removeChild、也避免「新挂载 iframe 被自动滚入视口」乱拽。
-- **瞬时**滚动（不要 smooth）+ 单帧 requestAnimationFrame：等父页面 rerun 布局 settle 后
-  一次到位，避免「先往上一截再定位」的两段式可见位移（配合 theme 的 overflow-anchor:none）。
+- **平滑** smooth 滚动 + 单帧 requestAnimationFrame：等父页面 rerun 布局 settle 后再滚。
+  两段式位移已由 theme 的 overflow-anchor:none（关滚动锚定）+ 常驻 iframe（无自动滚组件）根除，
+  故 smooth 是干净的单段滑动。
 """
 
 # 常驻末尾 iframe 在「无滚动目标」时吃这份空文档：不含脚本、不滚动。
@@ -25,7 +26,7 @@ def build_scroll_into_view_html(selector: str) -> str:
         "const raf = window.parent.requestAnimationFrame || window.requestAnimationFrame;"
         "raf(function () {"
         f"  const el = window.parent.document.querySelector('{selector}');"
-        "  if (el) { el.scrollIntoView({block: 'start'}); }"
+        "  if (el) { el.scrollIntoView({behavior: 'smooth', block: 'start'}); }"
         "});"
         "</script>"
         "</body></html>"

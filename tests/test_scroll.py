@@ -12,11 +12,11 @@ def test_uses_parent_document_and_query_selector():
     assert "scrollIntoView" in html
 
 
-def test_instant_scroll_to_start_and_guarded():
+def test_smooth_scroll_to_start_and_guarded():
     html = build_scroll_into_view_html(".st-key-ev_1")
     assert "block: 'start'" in html
     assert "if (el)" in html            # 取不到元素时不报错
-    assert "smooth" not in html         # 瞬时滚动，避免可见的两段式位移
+    assert "smooth" in html             # 平滑滑动（滚动锚定已关，单段不抖）
 
 
 def test_deferred_one_frame_via_raf():
