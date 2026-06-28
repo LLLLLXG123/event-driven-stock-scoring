@@ -46,12 +46,16 @@ _CSS_TEMPLATE = Template("""
 html, body, [data-testid="stAppViewContainer"], [data-testid="stMain"] {
     overflow-anchor: none;
 }
-/* B9 实时资讯吸顶：右栏顶部的实时资讯面板随滚动钉在视口顶部，留 16px 缝、z-index 防盖。
-   sticky 仅在「父容器盒子高度范围内」有效——故须让**含本面板的右栏撑满整行高度**
-   （与中栏等高），吸顶元素的可粘范围才够长、滚动全程钉住，否则滚过右栏内容底部即失效。 */
-[data-testid="stColumn"]:has(.st-key-live_news_panel) { align-self: stretch; }
-[data-testid="stColumn"]:has(.st-key-live_news_panel) > div { height: 100%; }
-.st-key-live_news_panel { position: sticky; top: 16px; z-index: 5; }
+/* B9 实时资讯吸顶：把**含实时资讯的整列**做成 sticky 钉在视口顶部（实时资讯在列首、始终可见）。
+   关键 `align-self: flex-start`——让该列缩到内容高（而非默认撑满行高），才有余量在
+   「与中栏等高的横向块」内 stick；若撑满行高则没有可滑动余量、sticky 失效（实跑两次暴露）。
+   这是 Streamlit 里可靠的列级吸顶写法，代价是整列（含概览/图）一起钉住，非仅实时资讯。 */
+[data-testid="stColumn"]:has(.st-key-live_news_panel) {
+    position: sticky;
+    top: 16px;
+    align-self: flex-start;
+    z-index: 5;
+}
 /* 滚动锚定：切换事件后把被点项（按钮 key 类 .st-key-ev_*）滚到视口顶部时，
    顶部只留 12px 间距——让被点新闻的标题+已解析贴顶、上一条不再露出（用户拍板落点）。
    命中 Streamlit 为带 key 组件自动生成的类，不注入锚点 */
