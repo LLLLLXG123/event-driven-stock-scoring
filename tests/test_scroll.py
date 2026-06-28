@@ -18,6 +18,12 @@ def test_smooth_behavior_and_guarded():
     assert "if (el)" in html          # 取不到元素时不报错
 
 
+def test_scroll_is_deferred_until_layout_settles():
+    # 延后一拍再滚，等父页面 rerun 布局/滚动锚定 settle，避免落到详情中部
+    html = build_scroll_into_view_html(".st-key-ev_1")
+    assert "setTimeout" in html
+
+
 def test_is_html_document_with_script():
     html = build_scroll_into_view_html(".st-key-ev_7")
     assert "<script>" in html and "</script>" in html
