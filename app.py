@@ -15,10 +15,6 @@ from securities.views import (direction_info, filter_events, overview_stats,
 
 st.set_page_config(page_title="事件驱动选股", layout="wide")
 
-# get_events 一次拉取上限：实现细节（非业务可调），按原则 3 留代码顶部常量。
-# 数据量涨上来后应改分页（见设计文档 原则 9，本轮记账不做）。
-EVENT_FETCH_LIMIT = 2000
-
 # 中栏一次渲染的事件数上限：Streamlit 每次点击都整页 rerun 重建全部按钮，
 # 列表过长（库内上千条）会卡到「点不开」（见 docs/2026-06-27 体检 A4）。
 # 默认只渲染前 N 条，底部「加载更多」每次 +STEP。
@@ -315,7 +311,8 @@ if refresh:
             "请检查网络是否正常，或稍后重试（akshare 接口可能临时不可用）。"
         )
 
-events = db.get_events(limit=EVENT_FETCH_LIMIT)
+# A2：拉全量（去掉旧 2000 硬上限，避免逼近上限静默丢事件）；UI 性能由渲染层分页（A4）保证
+events = db.get_events()
 if not events:
     st.info("还没有数据。点上方“刷新数据”，或在命令行运行：`python -m securities.pipeline`")
     st.stop()
