@@ -41,3 +41,9 @@ def test_theme_has_scroll_anchor_margin():
 def test_theme_disables_overflow_anchor():
     css = build_theme_css()
     assert "overflow-anchor: none" in css
+
+
+def test_theme_makes_live_news_sticky():
+    css = build_theme_css()
+    assert "position: sticky" in css
+    assert "st-key-live_news_panel" in css

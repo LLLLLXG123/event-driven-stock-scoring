@@ -46,6 +46,8 @@ _CSS_TEMPLATE = Template("""
 html, body, [data-testid="stAppViewContainer"], [data-testid="stMain"] {
     overflow-anchor: none;
 }
+/* B9 实时资讯吸顶：右栏顶部的实时资讯面板随滚动钉在视口顶部，留 16px 缝、z-index 防盖 */
+.st-key-live_news_panel { position: sticky; top: 16px; z-index: 5; }
 /* 滚动锚定：切换事件后把被点项（按钮 key 类 .st-key-ev_*）滚到视口顶部时，
    顶部只留 12px 间距——让被点新闻的标题+已解析贴顶、上一条不再露出（用户拍板落点）。
    命中 Streamlit 为带 key 组件自动生成的类，不注入锚点 */
