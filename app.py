@@ -154,15 +154,17 @@ def render_event_list(filtered, analyzed_ids):
         )
         st.caption(meta)
         if expanded:
+            # 切到本条时，紧贴按钮、详情**之前**注入滚动触发器 iframe：
+            # Streamlit 渲染组件 iframe 时会自动把它滚入视口——放在按钮处，这股「自动滚到组件」
+            # 与脚本的「滚到按钮」指向同一处、不打架；若放详情末尾会把视口拽到受损标的（实跑暴露）。
+            # 命中按钮自身的 key 类 .st-key-ev_<id>（不注入锚点，避免 React removeChild 报错）。
+            if st.session_state.get("scroll_target") == e.id:
+                st.iframe(build_scroll_into_view_html(f".st-key-ev_{e.id}"), height=0)
+                st.session_state.scroll_target = None
             render_detail(e, st.container(border=True))
     if remaining > 0:
         st.button(f"加载更多（还有 {remaining} 条）", key="load_more_btn",
                   use_container_width=True, on_click=load_more)
-    target = st.session_state.get("scroll_target")
-    if target is not None:
-        # 命中按钮自身的 key 类 .st-key-ev_<id>（不注入锚点，避免 React removeChild 报错）
-        st.iframe(build_scroll_into_view_html(f".st-key-ev_{target}"), height=0)
-        st.session_state.scroll_target = None
 
 
 @st.cache_resource
