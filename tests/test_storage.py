@@ -191,3 +191,25 @@ def test_update_event_source(tmp_path):
     eid = db.get_events()[0].id
     db.update_event_source(eid, "东方财富/财联社")
     assert db.get_events()[0].source == "东方财富/财联社"
+
+
+def test_get_events_returns_all_when_no_limit(tmp_path):
+    db = Storage(str(tmp_path / "t.db"))
+    db.init_db()
+    db.save_events([make_event("A"), make_event("B"), make_event("C")])
+    assert len(db.get_events()) == 3          # 默认无上限：全量返回
+
+
+def test_get_events_respects_limit(tmp_path):
+    db = Storage(str(tmp_path / "t.db"))
+    db.init_db()
+    db.save_events([make_event("A"), make_event("B"), make_event("C")])
+    assert len(db.get_events(limit=2)) == 2   # 给值仍限量
+
+
+def test_init_db_creates_score_index(tmp_path):
+    db = Storage(str(tmp_path / "t.db"))
+    db.init_db()
+    with db._conn() as c:
+        names = [r[1] for r in c.execute("PRAGMA index_list('events')").fetchall()]
+    assert "idx_events_score_pub" in names

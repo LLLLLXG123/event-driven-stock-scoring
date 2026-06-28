@@ -41,6 +41,12 @@ class Storage:
                     UNIQUE(title, url)
                 )
             """)
+            # A2：匹配 get_events 的 ORDER BY，提速并随数据量增长不卡；IF NOT EXISTS 幂等，
+            # 旧库下次 init_db（每进程一次）自动补建。
+            c.execute(
+                "CREATE INDEX IF NOT EXISTS idx_events_score_pub "
+                "ON events(score DESC, publish_time DESC)"
+            )
             c.execute("""
                 CREATE TABLE IF NOT EXISTS analyses (
                     id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -74,12 +80,13 @@ class Storage:
                       e.publish_time, e.fetched_at, e.score,
                       json.dumps(e.score_detail, ensure_ascii=False) if e.score_detail else None))
 
-    def get_events(self, limit: int = 100) -> List[NewsEvent]:
+    def get_events(self, limit: Optional[int] = None) -> List[NewsEvent]:
+        """默认拉全量（limit=None）：时效重排/筛选需看到所有事件，UI 性能由渲染层分页保证。
+        给 limit 仍可限量（测试/命令行复用）。"""
+        sql = "SELECT * FROM events ORDER BY score DESC, publish_time DESC"
         with self._conn() as c:
-            rows = c.execute(
-                "SELECT * FROM events ORDER BY score DESC, publish_time DESC LIMIT ?",
-                (limit,),
-            ).fetchall()
+            rows = (c.execute(sql + " LIMIT ?", (limit,)) if limit is not None
+                    else c.execute(sql)).fetchall()
         return [self._row_to_event(r) for r in rows]
 
     def save_analysis(self, a: Analysis):
