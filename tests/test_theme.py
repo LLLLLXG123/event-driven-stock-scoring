@@ -30,3 +30,9 @@ def test_theme_single_style_tag_and_no_placeholder():
     css = build_theme_css()
     assert css.count("<style>") == 1               # 仍是单一 style 块
     assert "$" not in css                          # 占位符全替换、base64 无 $
+
+
+def test_theme_has_scroll_anchor_margin():
+    css = build_theme_css()
+    assert "scroll-margin-top" in css
+    assert "ev-anchor" in css
