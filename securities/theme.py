@@ -41,8 +41,9 @@ _CSS_TEMPLATE = Template("""
 }
 /* 顶栏透明，让网格背景透上去 */
 [data-testid="stHeader"] { background: transparent; }
-/* 滚动锚定：切换事件后把被点项滚到视口顶部时，顶部留出间距不被顶栏盖住 */
-span[id^="ev-anchor-"] { scroll-margin-top: 80px; }
+/* 滚动锚定：切换事件后把被点项（按钮 key 类 .st-key-ev_*）滚到视口顶部时，
+   顶部留出间距不被顶栏盖住。命中 Streamlit 为带 key 组件自动生成的类，不注入锚点 */
+[class*="st-key-ev_"] { scroll-margin-top: 80px; }
 /* 三栏布局：整页限宽居中，中栏阅读宽度与旧版 920px 阅读栏相近 */
 div[data-testid="stMainBlockContainer"], .main .block-container {
     max-width: 1500px;

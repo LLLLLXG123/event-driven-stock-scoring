@@ -144,7 +144,6 @@ def render_event_list(filtered, analyzed_ids):
         meta = f"{e.source} · {e.publish_time} · 权重 {e.score:.1f}"
         if e.id in analyzed_ids:
             meta += " · :blue[已解析]"
-        st.markdown(f"<span id='ev-anchor-{e.id}'></span>", unsafe_allow_html=True)
         st.button(
             e.title,
             key=f"ev_{e.id}",
@@ -161,7 +160,8 @@ def render_event_list(filtered, analyzed_ids):
                   use_container_width=True, on_click=load_more)
     target = st.session_state.get("scroll_target")
     if target is not None:
-        st.iframe(build_scroll_into_view_html(f"ev-anchor-{target}"), height=0)
+        # 命中按钮自身的 key 类 .st-key-ev_<id>（不注入锚点，避免 React removeChild 报错）
+        st.iframe(build_scroll_into_view_html(f".st-key-ev_{target}"), height=0)
         st.session_state.scroll_target = None
 
 

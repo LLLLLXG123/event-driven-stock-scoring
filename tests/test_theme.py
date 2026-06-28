@@ -35,4 +35,4 @@ def test_theme_single_style_tag_and_no_placeholder():
 def test_theme_has_scroll_anchor_margin():
     css = build_theme_css()
     assert "scroll-margin-top" in css
-    assert "ev-anchor" in css
+    assert "st-key-ev_" in css

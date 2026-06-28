@@ -1,28 +1,28 @@
 from securities.scroll import build_scroll_into_view_html
 
 
-def test_contains_anchor_id():
-    html = build_scroll_into_view_html("ev-anchor-42")
-    assert "ev-anchor-42" in html
+def test_contains_selector():
+    html = build_scroll_into_view_html(".st-key-ev_42")
+    assert ".st-key-ev_42" in html
 
 
-def test_uses_parent_document_and_scroll_into_view():
-    html = build_scroll_into_view_html("ev-anchor-1")
-    assert "window.parent.document.getElementById" in html
+def test_uses_parent_document_and_query_selector():
+    html = build_scroll_into_view_html(".st-key-ev_1")
+    assert "window.parent.document.querySelector" in html
     assert "scrollIntoView" in html
 
 
 def test_smooth_behavior_and_guarded():
-    html = build_scroll_into_view_html("ev-anchor-1")
+    html = build_scroll_into_view_html(".st-key-ev_1")
     assert "smooth" in html
-    assert "if (el)" in html          # 取不到锚点时不报错
+    assert "if (el)" in html          # 取不到元素时不报错
 
 
 def test_is_html_document_with_script():
-    html = build_scroll_into_view_html("ev-anchor-7")
+    html = build_scroll_into_view_html(".st-key-ev_7")
     assert "<script>" in html and "</script>" in html
 
 
-def test_distinct_ids_produce_distinct_html():
-    assert build_scroll_into_view_html("ev-anchor-1") != \
-           build_scroll_into_view_html("ev-anchor-2")
+def test_distinct_selectors_produce_distinct_html():
+    assert build_scroll_into_view_html(".st-key-ev_1") != \
+           build_scroll_into_view_html(".st-key-ev_2")
