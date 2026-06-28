@@ -51,12 +51,14 @@ html, body, [data-testid="stAppViewContainer"], [data-testid="stMain"] {
    并把其纵向块 height:100%，使资讯下方留出空高度作为行程；否则资讯是末元素、下方无空间，
    一碰顶即松开（=不固定）。`:has(> .st-key-...)` 精确命中「直接包含资讯的那个纵向块」。 */
 [data-testid="stColumn"]:has(.st-key-live_news_panel) { align-self: stretch; }
-[data-testid="stColumn"]:has(.st-key-live_news_panel) > div { height: 100%; }
-[data-testid="stColumn"]:has(.st-key-live_news_panel) [data-testid="stVerticalBlock"]:has(> .st-key-live_news_panel),
-[data-testid="stColumn"]:has(.st-key-live_news_panel) [data-testid="stVerticalBlock"]:has(> div > .st-key-live_news_panel) {
+/* 从列到「直接含资讯的纵向块」整条链补 height:100%（各层默认 height:auto，auto 的 100%
+   仍是 auto、传不下去）。链撑满后资讯（末元素）下方留出空高度=可粘行程，sticky 才持续钉住。 */
+[data-testid="stColumn"]:has(.st-key-live_news_panel) > div,
+[data-testid="stColumn"]:has(.st-key-live_news_panel) > div > [data-testid="stVerticalBlock"],
+[data-testid="stColumn"]:has(.st-key-live_news_panel) [data-testid="stVerticalBlock"]:has(> .st-key-live_news_panel) {
     height: 100%;
 }
-.st-key-live_news_panel { position: sticky; top: 16px; z-index: 5; align-self: flex-start; }
+.st-key-live_news_panel { position: sticky; top: 16px; z-index: 5; }
 /* 滚动锚定：切换事件后把被点项（按钮 key 类 .st-key-ev_*）滚到视口顶部时，
    顶部只留 12px 间距——让被点新闻的标题+已解析贴顶、上一条不再露出（用户拍板落点）。
    命中 Streamlit 为带 key 组件自动生成的类，不注入锚点 */
