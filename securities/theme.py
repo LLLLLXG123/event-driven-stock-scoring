@@ -5,6 +5,8 @@ build_theme_css() 注入后返回完整 <style> 串供 app.py st.markdown。
 """
 from string import Template
 
+from securities.fonts import INTER_FONT_FACE_CSS
+
 # 颜色 token：语义命名，方便整体调色。值改这里即全站生效。
 COLORS = {
     "accent": "#1A73E8",          # 主色 / 偏利好 / 链接
@@ -32,6 +34,10 @@ _CSS_TEMPLATE = Template("""
         linear-gradient(to right, $grid 1px, transparent 1px),
         linear-gradient(to bottom, $grid 1px, transparent 1px);
     background-size: 40px 40px;
+    font-family: "Inter", "PingFang SC", "Microsoft YaHei",
+                 "HarmonyOS Sans SC", "Noto Sans CJK SC",
+                 -apple-system, system-ui, sans-serif;
+    font-feature-settings: "tnum";
 }
 /* 顶栏透明，让网格背景透上去 */
 [data-testid="stHeader"] { background: transparent; }
@@ -129,5 +135,6 @@ div.stButton > button[kind="primary"]:focus:not(:active) {
 
 
 def build_theme_css(colors: dict = None) -> str:
-    """把颜色 token 注入 CSS 模板，返回完整 <style> 串。"""
-    return _CSS_TEMPLATE.substitute(colors or COLORS)
+    """把颜色 token 注入 CSS 模板，并在 <style> 内嵌入 Inter @font-face。"""
+    css = _CSS_TEMPLATE.substitute(colors or COLORS)
+    return css.replace("<style>", "<style>\n" + INTER_FONT_FACE_CSS, 1)
