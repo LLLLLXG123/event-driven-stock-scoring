@@ -9,6 +9,7 @@ from securities.theme import build_theme_css
 from securities.export import events_to_csv, events_to_markdown
 from securities.live_news import build_news_html, latest_news
 from securities.scoring import apply_timeliness, half_life_map, load_knowledge_base
+from securities.scroll import build_scroll_into_view_html
 from securities.views import (direction_info, filter_events, overview_stats,
                               paginate_events)
 
@@ -116,16 +117,52 @@ def cn_table(rows):
 
 
 def toggle_event(event_id):
-    """严格单开：再点当前条收起，点其他条切换。"""
+    """严格单开：再点当前条收起，点其他条切换；切到新条时记滚动目标。"""
     if st.session_state.expanded_id == event_id:
         st.session_state.expanded_id = None
     else:
         st.session_state.expanded_id = event_id
+        st.session_state.scroll_target = event_id
 
 
 def load_more():
     """「加载更多」：多渲染一批事件（每次 +LOAD_MORE_STEP）。"""
     st.session_state.visible_count += LOAD_MORE_STEP
+
+
+@st.fragment
+def render_event_list(filtered, analyzed_ids):
+    """中栏单列手风琴（fragment：点选只重渲染本块，左/右栏不重算、不闪）。
+
+    切换末尾按需注入滚动脚本，把被点项平滑滚到视口顶部（每次只滚一次）。
+    """
+    if not filtered:
+        st.info("无匹配事件，试试放宽筛选条件。")
+    visible, remaining = paginate_events(filtered, st.session_state.visible_count)
+    for e in visible:
+        expanded = e.id == st.session_state.expanded_id
+        meta = f"{e.source} · {e.publish_time} · 权重 {e.score:.1f}"
+        if e.id in analyzed_ids:
+            meta += " · :blue[已解析]"
+        st.markdown(f"<span id='ev-anchor-{e.id}'></span>", unsafe_allow_html=True)
+        st.button(
+            e.title,
+            key=f"ev_{e.id}",
+            type="primary" if expanded else "secondary",
+            use_container_width=True,
+            on_click=toggle_event,
+            args=(e.id,),
+        )
+        st.caption(meta)
+        if expanded:
+            render_detail(e, st.container(border=True))
+    if remaining > 0:
+        st.button(f"加载更多（还有 {remaining} 条）", key="load_more_btn",
+                  use_container_width=True, on_click=load_more)
+    target = st.session_state.get("scroll_target")
+    if target is not None:
+        st.iframe(build_scroll_into_view_html(f"ev-anchor-{target}"), height=0)
+        st.session_state.scroll_target = None
 
 
 @st.cache_resource
@@ -144,6 +181,9 @@ def analyze_on_demand(event):
         with st.spinner("正在生成 AI 解析（约几秒）…"):
             analysis = analyze_event(event, get_llm(), evidence=event.score_detail)
         db.save_analysis(analysis)
+        # 新解析入库 → 整页 rerun 同步右栏「已解析 N 条」/概览/导出（慢路径，仅首次解析触发；
+        # 已缓存项之间的切换不走这里，是纯 fragment 局部 rerun）。
+        st.rerun(scope="app")
         return analysis
     except Exception as exc:
         st.error(f"解析失败：{exc}\n\n请检查 .env 的 DEEPSEEK_API_KEY、网络后重试。")
@@ -284,6 +324,8 @@ if "expanded_id" not in st.session_state:
     st.session_state.expanded_id = None
 if "visible_count" not in st.session_state:
     st.session_state.visible_count = DEFAULT_VISIBLE
+if "scroll_target" not in st.session_state:
+    st.session_state.scroll_target = None
 
 col_filter, col_list, col_stats = st.columns([1.1, 2.6, 1.2], gap="large")
 
@@ -307,30 +349,9 @@ filtered = filter_events(events, analyzed_ids, keyword=keyword,
                          score_range=score_range, only_analyzed=only_analyzed,
                          sources=sources, date_range=date_range)
 
-# ---------- 中栏：单列手风琴（交互与 v2 相同） ----------
+# ---------- 中栏：单列手风琴（fragment 局部 rerun + 滚动锚定，见 B8） ----------
 with col_list:
-    if not filtered:
-        st.info("无匹配事件，试试放宽筛选条件。")
-    visible, remaining = paginate_events(filtered, st.session_state.visible_count)
-    for e in visible:
-        expanded = e.id == st.session_state.expanded_id
-        meta = f"{e.source} · {e.publish_time} · 权重 {e.score:.1f}"
-        if e.id in analyzed_ids:
-            meta += " · :blue[已解析]"
-        st.button(
-            e.title,
-            key=f"ev_{e.id}",
-            type="primary" if expanded else "secondary",
-            use_container_width=True,
-            on_click=toggle_event,
-            args=(e.id,),
-        )
-        st.caption(meta)
-        if expanded:
-            render_detail(e, st.container(border=True))
-    if remaining > 0:
-        st.button(f"加载更多（还有 {remaining} 条）", key="load_more_btn",
-                  use_container_width=True, on_click=load_more)
+    render_event_list(filtered, analyzed_ids)
 
 # ---------- 右栏：概览（口径跟随筛选结果） ----------
 with col_stats:
