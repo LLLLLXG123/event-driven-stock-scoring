@@ -159,7 +159,7 @@ def render_event_list(filtered, analyzed_ids):
             # 与脚本的「滚到按钮」指向同一处、不打架；若放详情末尾会把视口拽到受损标的（实跑暴露）。
             # 命中按钮自身的 key 类 .st-key-ev_<id>（不注入锚点，避免 React removeChild 报错）。
             if st.session_state.get("scroll_target") == e.id:
-                st.iframe(build_scroll_into_view_html(f".st-key-ev_{e.id}"), height=0)
+                st.iframe(build_scroll_into_view_html(f".st-key-ev_{e.id}"), height=1)
                 st.session_state.scroll_target = None
             render_detail(e, st.container(border=True))
     if remaining > 0:
