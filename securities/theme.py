@@ -46,21 +46,6 @@ _CSS_TEMPLATE = Template("""
 html, body, [data-testid="stAppViewContainer"], [data-testid="stMain"] {
     overflow-anchor: none;
 }
-/* B9 实时资讯吸顶（只钉资讯、概览正常滚动）：资讯在右栏底部，滚到顶端时 sticky 钉住。
-   sticky 需「下方有可粘行程」才能持续钉住——故让含资讯的右栏撑满整行高度（与中栏等高），
-   并把其纵向块 height:100%，使资讯下方留出空高度作为行程；否则资讯是末元素、下方无空间，
-   一碰顶即松开（=不固定）。`:has(> .st-key-...)` 精确命中「直接包含资讯的那个纵向块」。 */
-[data-testid="stColumn"]:has(.st-key-live_news_panel) { align-self: stretch; }
-/* 从列到「直接含资讯面板的纵向块」整条链补 height:100%（各层默认 height:auto，auto 的
-   100% 仍是 auto、传不下去）。按真实 DOM（用户提供 JS 路径）精确命中资讯面板的三层祖先：
-   列直接子包裹(A) → stLayoutWrapper(B) → 含面板的 stVerticalBlock(C)。用 :has 只命中
-   「祖先链」，不波及面板内部子块。链撑满后资讯（末元素）下方留出空高度=可粘行程，sticky 才持续钉住。 */
-[data-testid="stColumn"]:has(.st-key-live_news_panel) > div:has(.st-key-live_news_panel),
-[data-testid="stColumn"]:has(.st-key-live_news_panel) [data-testid="stLayoutWrapper"]:has(> [data-testid="stVerticalBlock"] > .st-key-live_news_panel),
-[data-testid="stColumn"]:has(.st-key-live_news_panel) [data-testid="stVerticalBlock"]:has(> .st-key-live_news_panel) {
-    height: 100%;
-}
-.st-key-live_news_panel { position: sticky; top: 16px; z-index: 5; }
 /* 滚动锚定：切换事件后把被点项（按钮 key 类 .st-key-ev_*）滚到视口顶部时，
    顶部只留 12px 间距——让被点新闻的标题+已解析贴顶、上一条不再露出（用户拍板落点）。
    命中 Streamlit 为带 key 组件自动生成的类，不注入锚点 */

@@ -389,9 +389,5 @@ with col_stats:
     if stats["last_fetched"]:
         st.caption(f"最近更新：{stats['last_fetched'][:16].replace('T', ' ')}")
 
-    # B9：实时资讯放右栏底部 + 外包 key 容器吸顶。概览在上正常滚走；资讯滚到顶端时
-    # 由 CSS .st-key-live_news_panel 的 position:sticky 钉住（配合该列撑满行高，资讯下方
-    # 留出可粘行程，长列表滚动全程钉在视口顶部）。
     st.divider()
-    with st.container(key="live_news_panel"):
-        render_live_news()
+    render_live_news()
