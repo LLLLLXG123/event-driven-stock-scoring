@@ -9,7 +9,7 @@ from securities.theme import build_theme_css
 from securities.export import events_to_csv, events_to_markdown
 from securities.live_news import build_news_html, latest_news
 from securities.scoring import apply_timeliness, half_life_map, load_knowledge_base
-from securities.scroll import build_scroll_into_view_html
+from securities.scroll import NOOP_HTML, build_scroll_into_view_html
 from securities.views import (direction_info, filter_events, overview_stats,
                               paginate_events)
 
@@ -154,17 +154,19 @@ def render_event_list(filtered, analyzed_ids):
         )
         st.caption(meta)
         if expanded:
-            # 切到本条时，紧贴按钮、详情**之前**注入滚动触发器 iframe：
-            # Streamlit 渲染组件 iframe 时会自动把它滚入视口——放在按钮处，这股「自动滚到组件」
-            # 与脚本的「滚到按钮」指向同一处、不打架；若放详情末尾会把视口拽到受损标的（实跑暴露）。
-            # 命中按钮自身的 key 类 .st-key-ev_<id>（不注入锚点，避免 React removeChild 报错）。
-            if st.session_state.get("scroll_target") == e.id:
-                st.iframe(build_scroll_into_view_html(f".st-key-ev_{e.id}"), height=1)
-                st.session_state.scroll_target = None
             render_detail(e, st.container(border=True))
     if remaining > 0:
         st.button(f"加载更多（还有 {remaining} 条）", key="load_more_btn",
                   use_container_width=True, on_click=load_more)
+    # 滚动锚定触发器：**常驻列表末尾、永不增删**（稳定元素 → 不触发 React removeChild、
+    # 也无「新挂载 iframe 被自动滚入视口」乱拽）。有目标时注入滚到该按钮的脚本，
+    # 否则吃 NOOP_HTML（不滚）。命中按钮自身 key 类 .st-key-ev_<id>。
+    target = st.session_state.get("scroll_target")
+    scroll_html = (build_scroll_into_view_html(f".st-key-ev_{target}")
+                   if target is not None else NOOP_HTML)
+    st.iframe(scroll_html, height=1)
+    if target is not None:
+        st.session_state.scroll_target = None
 
 
 @st.cache_resource

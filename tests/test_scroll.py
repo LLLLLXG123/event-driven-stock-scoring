@@ -1,4 +1,4 @@
-from securities.scroll import build_scroll_into_view_html
+from securities.scroll import build_scroll_into_view_html, NOOP_HTML
 
 
 def test_contains_selector():
@@ -12,16 +12,17 @@ def test_uses_parent_document_and_query_selector():
     assert "scrollIntoView" in html
 
 
-def test_smooth_behavior_and_guarded():
+def test_instant_scroll_to_start_and_guarded():
     html = build_scroll_into_view_html(".st-key-ev_1")
-    assert "smooth" in html
-    assert "if (el)" in html          # 取不到元素时不报错
+    assert "block: 'start'" in html
+    assert "if (el)" in html            # 取不到元素时不报错
+    assert "smooth" not in html         # 瞬时滚动，避免可见的两段式位移
 
 
-def test_scroll_is_deferred_until_layout_settles():
-    # 延后一拍再滚，等父页面 rerun 布局/滚动锚定 settle，避免落到详情中部
+def test_deferred_one_frame_via_raf():
+    # 单帧 requestAnimationFrame：等父页面 rerun 布局 settle 后一次到位
     html = build_scroll_into_view_html(".st-key-ev_1")
-    assert "setTimeout" in html
+    assert "requestAnimationFrame" in html
 
 
 def test_is_html_document_with_script():
@@ -32,3 +33,9 @@ def test_is_html_document_with_script():
 def test_distinct_selectors_produce_distinct_html():
     assert build_scroll_into_view_html(".st-key-ev_1") != \
            build_scroll_into_view_html(".st-key-ev_2")
+
+
+def test_noop_html_does_not_scroll():
+    # 常驻末尾 iframe 在无滚动目标时吃这份空文档：不含脚本、不滚动
+    assert "scrollIntoView" not in NOOP_HTML
+    assert "<script>" not in NOOP_HTML

@@ -41,6 +41,11 @@ _CSS_TEMPLATE = Template("""
 }
 /* 顶栏透明，让网格背景透上去 */
 [data-testid="stHeader"] { background: transparent; }
+/* 关闭浏览器滚动锚定：切换事件时由脚本显式控制滚动，不要浏览器在上一条详情塌陷时
+   自动补偿位置（否则会出现「先往上一截再定位」的两段式位移）。 */
+html, body, [data-testid="stAppViewContainer"], [data-testid="stMain"] {
+    overflow-anchor: none;
+}
 /* 滚动锚定：切换事件后把被点项（按钮 key 类 .st-key-ev_*）滚到视口顶部时，
    顶部只留 12px 间距——让被点新闻的标题+已解析贴顶、上一条不再露出（用户拍板落点）。
    命中 Streamlit 为带 key 组件自动生成的类，不注入锚点 */

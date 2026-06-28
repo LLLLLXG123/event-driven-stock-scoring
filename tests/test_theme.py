@@ -36,3 +36,8 @@ def test_theme_has_scroll_anchor_margin():
     css = build_theme_css()
     assert "scroll-margin-top" in css
     assert "st-key-ev_" in css
+
+
+def test_theme_disables_overflow_anchor():
+    css = build_theme_css()
+    assert "overflow-anchor: none" in css
