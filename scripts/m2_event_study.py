@@ -81,6 +81,51 @@ LEXICON: dict[str, tuple[str, str]] = {
     "数字货币": (r"数字货币|稳定币|数字人民币", "concept"),
 }
 
+# 板块 -> 行业ETF代理（东财板块行情接口封IP后改腾讯接口，交易所品种全覆盖；
+# 多板块可共用同一ETF，观测按ETF聚合去重）。取数时校验名称并剔除空数据。
+BOARD_ETF: dict[str, str] = {
+    "半导体": "sh512480",
+    "消费电子": "sz159732",
+    "电子元件": "sz159997",
+    "电池": "sz159755",
+    "能源金属": "sh512400",
+    "小金属": "sh512400",
+    "有色金属": "sh512400",
+    "贵金属": "sh518880",
+    "钢铁行业": "sh515210",
+    "煤炭行业": "sh515220",
+    "石油行业": "sz159930",
+    "电力行业": "sz159611",
+    "光伏设备": "sh515790",
+    "汽车整车": "sh516110",
+    "汽车零部件": "sh516110",
+    "银行": "sh512800",
+    "证券": "sh512000",
+    "保险": "sh512070",
+    "房地产开发": "sh512200",
+    "化学制药": "sh512010",
+    "医疗器械": "sz159883",
+    "航天航空": "sh512660",
+    "船舶制造": "sh512660",
+    "工程机械": "sz159886",
+    "通用设备": "sz159886",
+    "化学制品": "sz159870",
+    "软件开发": "sh515230",
+    "通信设备": "sh515880",
+    "通信服务": "sh515050",
+    "游戏": "sz159869",
+    "文化传媒": "sh512980",
+    "环保行业": "sh512580",
+    "农牧饲渔": "sz159825",
+    "食品饮料": "sh515170",
+    "酿酒行业": "sh512690",
+    "家电行业": "sz159996",
+    "旅游酒店": "sz159766",
+    "水泥建材": "sz159745",
+    "人工智能": "sz159819",
+    "数字货币": "sz159851",
+}
+
 CLOSE = time(15, 0)
 
 
@@ -107,79 +152,50 @@ def _load_events():
     return con.execute("SELECT id, title, publish_time, score FROM events").fetchall()
 
 
-# ---- 东财接口直连（akshare 封装在本机代理/限流环境下不稳，自带取数器） ----
+# ---- 腾讯行情接口（东财数据接口封IP后的替代源，交易所品种全覆盖） ----
 
-_HEADERS = {
-    "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36"
-    " (KHTML, like Gecko) Chrome/126.0 Safari/537.36",
-    "Referer": "https://quote.eastmoney.com/",
-    "Accept": "application/json",
-}
-_PACE_SECONDS = 1.5  # 东财反爬阈值内的请求间隔
+_TX_KLINE = "https://web.ifzq.gtimg.cn/appstock/app/fqkline/get"
+_PACE_SECONDS = 1.0
 
 
-def _em_get(url: str, params: dict) -> dict:
+def _tx_kline_csv(code: str, out_path: Path) -> tuple[int, str]:
+    """拉日 K（日期/收盘/成交量）写 CSV，返回 (天数, 品种名)。"""
     import time as _time
 
     import requests
 
+    start = f"{START_DATE[:4]}-{START_DATE[4:6]}-{START_DATE[6:]}"
+    end = date.today().isoformat()
     sess = requests.Session()
     sess.trust_env = False  # 忽略环境代理，直连
-    sess.headers.update(_HEADERS)
+    sess.headers["User-Agent"] = "Mozilla/5.0"
     last = None
-    for i, backoff in enumerate((0, 5, 20, 60)):
+    for i, backoff in enumerate((0, 5, 20)):
         if backoff:
-            print(f"    重试 {i}/3，等待 {backoff}s ...")
+            print(f"    重试 {i}/2，等待 {backoff}s ...")
             _time.sleep(backoff)
         try:
-            r = sess.get(url, params=params, timeout=15)
-            if r.status_code == 200 and r.text.startswith("{"):
-                _time.sleep(_PACE_SECONDS)
-                return r.json()
-            last = f"HTTP {r.status_code}"
+            r = sess.get(
+                _TX_KLINE,
+                params={"param": f"{code},day,{start},{end},640,qfq"},
+                timeout=15,
+            )
+            if r.status_code != 200:
+                last = f"HTTP {r.status_code}"
+                continue
+            node = (r.json().get("data") or {}).get(code) or {}
+            rows = node.get("qfqday") or node.get("day") or []
+            name = (node.get("qt", {}).get(code) or ["", ""])[1]
+            with open(out_path, "w", newline="", encoding="utf-8") as f:
+                w = csv.writer(f)
+                w.writerow(["日期", "收盘", "成交量"])
+                for row in rows:
+                    w.writerow([row[0], row[2], row[5]])  # date, close, volume
+            _time.sleep(_PACE_SECONDS)
+            return len(rows), name
         except Exception as e:
             last = f"{type(e).__name__}: {e}"
-    raise RuntimeError(f"东财接口不可用: {last}")
-
-
-def _em_board_codes(kind: str) -> dict[str, str]:
-    """板块名 -> BK 代码。kind: industry(t:2) / concept(t:3)。"""
-    t = "2" if kind == "industry" else "3"
-    out: dict[str, str] = {}
-    for pn in range(1, 8):
-        data = _em_get(
-            "https://push2.eastmoney.com/api/qt/clist/get",
-            {
-                "pn": pn, "pz": 100, "po": 1, "np": 1, "fltt": 2, "invt": 2,
-                "fid": "f3", "fs": f"m:90 t:{t} f:!50", "fields": "f12,f14",
-            },
-        )
-        rows = (data.get("data") or {}).get("diff") or []
-        if not rows:
-            break
-        for r in rows:
-            out[r["f14"]] = r["f12"]
-    return out
-
-
-def _em_kline_csv(secid: str, out_path: Path) -> int:
-    """拉日 K（日期/收盘/成交额）写 CSV，返回天数。"""
-    end = date.today().strftime("%Y%m%d")
-    data = _em_get(
-        "https://push2his.eastmoney.com/api/qt/stock/kline/get",
-        {
-            "secid": secid, "fields1": "f1", "fields2": "f51,f53,f57",
-            "klt": 101, "fqt": 0, "beg": START_DATE, "end": end,
-        },
-    )
-    klines = (data.get("data") or {}).get("klines") or []
-    with open(out_path, "w", newline="", encoding="utf-8") as f:
-        w = csv.writer(f)
-        w.writerow(["日期", "收盘", "成交额"])
-        for line in klines:
-            d, close, amount = line.split(",")
-            w.writerow([d, close, amount])
-    return len(klines)
+    raise RuntimeError(f"腾讯接口不可用: {last}")
 
 
 def fetch() -> None:
@@ -187,29 +203,28 @@ def fetch() -> None:
 
     idx_path = CACHE / "index_000300.csv"
     if not idx_path.exists():
-        n = _em_kline_csv("1.000300", idx_path)
-        print(f"沪深300: {n} 天")
+        n, name = _tx_kline_csv("sh000300", idx_path)
+        print(f"沪深300({name}): {n} 天")
 
-    codes = {}
-    codes.update({n: (c, "industry") for n, c in _em_board_codes("industry").items()})
-    codes.update({n: (c, "concept") for n, c in _em_board_codes("concept").items()})
-    print(f"东财板块名录: {len(codes)} 个")
-
-    needed = sorted({b for _, title, _, _ in _load_events() for b in match_boards(title)})
-    print(f"词典命中需拉取板块: {len(needed)} 个")
-    for board in needed:
-        out = CACHE / f"board_{board}.csv"
+    needed_boards = sorted({b for _, title, _, _ in _load_events() for b in match_boards(title)})
+    no_proxy = [b for b in needed_boards if b not in BOARD_ETF]
+    codes = sorted({BOARD_ETF[b] for b in needed_boards if b in BOARD_ETF})
+    print(f"词典命中板块 {len(needed_boards)} 个，其中无ETF代理跳过: {no_proxy}")
+    print(f"需拉取ETF: {len(codes)} 只")
+    for code in codes:
+        out = CACHE / f"etf_{code}.csv"
         if out.exists():
-            print(f"  {board}: 已缓存，跳过")
-            continue
-        if board not in codes:
-            print(f"  [跳过] {board}: 不在东财板块名录，请修词典")
+            print(f"  {code}: 已缓存，跳过")
             continue
         try:
-            n = _em_kline_csv(f"90.{codes[board][0]}", out)
-            print(f"  {board}: {n} 天")
+            n, name = _tx_kline_csv(code, out)
+            if n == 0:
+                out.unlink(missing_ok=True)
+                print(f"  [空数据剔除] {code} {name}")
+            else:
+                print(f"  {code} {name}: {n} 天")
         except Exception as e:
-            print(f"  [失败] {board}: {e}")
+            print(f"  [失败] {code}: {e}")
 
 
 def compute() -> None:
@@ -223,33 +238,34 @@ def compute() -> None:
     idx["ret"] = idx["收盘"].pct_change()
     trading_days = sorted(idx.index)
 
-    boards: dict[str, pd.DataFrame] = {}
-    for f in CACHE.glob("board_*.csv"):
-        name = f.stem[len("board_"):]
+    etfs: dict[str, pd.DataFrame] = {}
+    for f in CACHE.glob("etf_*.csv"):
+        code = f.stem[len("etf_"):]
         df = pd.read_csv(f, parse_dates=["日期"])
         df["d"] = df["日期"].dt.date
         df = df.set_index("d").sort_index()
         df["ret"] = df["收盘"].pct_change()
         df["ar"] = df["ret"] - idx["ret"]
-        df["vol_base"] = df["成交额"].rolling(20).mean().shift(1)
-        df["abn_vol"] = df["成交额"] / df["vol_base"]
-        boards[name] = df
+        df["vol_base"] = df["成交量"].rolling(20).mean().shift(1)
+        df["abn_vol"] = df["成交量"] / df["vol_base"]
+        etfs[code] = df
 
-    # (板块, T0) 聚合：组内取最高分
+    # (ETF, T0) 聚合：组内取最高分（多板块共用ETF自然去重）
     obs: dict[tuple[str, date], float] = {}
     for _, title, pub, score in _load_events():
         t0 = align_t0(datetime.fromisoformat(pub), trading_days)
         if t0 is None:
             continue
         for b in match_boards(title):
-            if b not in boards:
+            code = BOARD_ETF.get(b)
+            if code is None or code not in etfs:
                 continue
-            key = (b, t0)
+            key = (code, t0)
             obs[key] = max(obs.get(key, 0.0), score)
 
     rows = []
     for (b, t0), score in obs.items():
-        df = boards[b]
+        df = etfs[b]
         pos = df.index.get_indexer([t0])[0]
         if pos < 0 or pos + 2 >= len(df) or np.isnan(df["ar"].iloc[pos]):
             continue
@@ -260,11 +276,11 @@ def compute() -> None:
 
     with open(OBS_CSV, "w", newline="", encoding="utf-8-sig") as f:
         w = csv.writer(f)
-        w.writerow(["board", "t0", "score", "abs_ar_t0", "abs_car_t3", "abn_vol"])
+        w.writerow(["etf", "t0", "score", "abs_ar_t0", "abs_car_t3", "abn_vol"])
         w.writerows(rows)
 
     n = len(rows)
-    print(f"有效观测 (板块,日): {n}，覆盖板块 {len({r[0] for r in rows})} 个")
+    print(f"有效观测 (ETF,日): {n}，覆盖ETF {len({r[0] for r in rows})} 只")
     if n < 30:
         print("观测不足 30，只出描述统计")
 
@@ -301,18 +317,17 @@ def compute() -> None:
     matplotlib.use("Agg")
     import matplotlib.pyplot as plt
 
-    matplotlib.rcParams["font.sans-serif"] = ["Noto Sans CJK SC", "WenQuanYi Micro Hei", "SimHei"]
-    matplotlib.rcParams["axes.unicode_minus"] = False
+    # 运行环境无中文字体，图内文案用英文（对外材料另行配字体重绘）
     fig, ax1 = plt.subplots(figsize=(7, 4.2), dpi=150)
     x = np.arange(k)
     ax1.bar(x, [v * 100 for v in means_car], width=0.55, color="#2563eb", alpha=0.85)
     ax1.set_xticks(x, labels)
-    ax1.set_xlabel("事件权重分档（低 → 高）")
-    ax1.set_ylabel("|CAR(T0..T0+2)| 均值 (%)", color="#2563eb")
+    ax1.set_xlabel("Event score quantile (low to high)")
+    ax1.set_ylabel("Mean |CAR(T0..T0+2)| (%)", color="#2563eb")
     ax2 = ax1.twinx()
     ax2.plot(x, means_av, "o-", color="#dc2626")
-    ax2.set_ylabel("异常成交倍数均值", color="#dc2626")
-    ax1.set_title(f"权重分档 vs 事件后市场反应（n={n}）")
+    ax2.set_ylabel("Mean abnormal volume", color="#dc2626")
+    ax1.set_title(f"Score quantile vs post-event sector reaction (n={n})")
     fig.tight_layout()
     fig.savefig(PNG)
     print(f"\n图已存 {PNG}")
