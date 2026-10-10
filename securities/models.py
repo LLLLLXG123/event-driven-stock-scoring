@@ -9,7 +9,7 @@ class NewsEvent:
     source: str
     url: str
     publish_time: str          # ISO 字符串
-    fetched_at: str            # ISO 字符串
+    fetched_at: Optional[str]  # ISO 字符串；旧库脏数据可能为 NULL
     score: float = 0.0
     score_detail: Optional[Dict[str, Any]] = None   # 评分证据链，见设计文档 §5
     id: Optional[int] = None

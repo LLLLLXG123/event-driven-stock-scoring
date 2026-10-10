@@ -246,7 +246,7 @@ def compute() -> None:
         df = df.set_index("d").sort_index()
         df["ret"] = df["收盘"].pct_change()
         df["ar"] = df["ret"] - idx["ret"]
-        df["vol_base"] = df["成交量"].rolling(20).mean().shift(1)
+        df["vol_base"] = df["成交量"].shift(1).rolling(20).mean()
         df["abn_vol"] = df["成交量"] / df["vol_base"]
         etfs[code] = df
 

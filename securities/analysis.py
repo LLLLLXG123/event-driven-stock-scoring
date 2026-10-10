@@ -57,6 +57,7 @@ def parse_response(text: str) -> Dict:
 
 def analyze_event(event: NewsEvent, llm, now: Optional[str] = None,
                   evidence: Optional[Dict] = None) -> Analysis:
+    assert event.id is not None, "只解析已入库事件"
     if now is None:
         now = datetime.now().isoformat(timespec="seconds")
     raw = llm.chat(build_messages(event, evidence=evidence))

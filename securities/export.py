@@ -28,7 +28,7 @@ def events_to_csv(events: List[NewsEvent],
     w = csv.writer(buf)
     w.writerow(CSV_HEADER)
     for e in events:
-        a = analyses_map.get(e.id)
+        a = analyses_map.get(e.id) if e.id is not None else None
         base = [e.title, e.source or "", e.publish_time or "", f"{e.score:.1f}"]
         if a is None:
             w.writerow(base + [""] * 9 + [e.url or ""])
@@ -55,7 +55,7 @@ def events_to_markdown(events: List[NewsEvent],
         if e.url:
             meta += f" · [原文]({e.url})"
         lines.append(meta)
-        a = analyses_map.get(e.id)
+        a = analyses_map.get(e.id) if e.id is not None else None
         if a is None:
             lines.append("- （未生成深度解析）")
             lines.append("")

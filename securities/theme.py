@@ -4,6 +4,7 @@ CSS 用 string.Template 的 $name 占位（CSS 本身不含 $，无需转义大�
 build_theme_css() 注入后返回完整 <style> 串供 app.py st.markdown。
 """
 from string import Template
+from typing import Optional
 
 from securities.fonts import INTER_FONT_FACE_CSS
 
@@ -149,7 +150,7 @@ div.stButton > button[kind="primary"]:focus:not(:active) {
 """)
 
 
-def build_theme_css(colors: dict = None) -> str:
+def build_theme_css(colors: Optional[dict] = None) -> str:
     """把颜色 token 注入 CSS 模板，并在 <style> 内嵌入 Inter @font-face。"""
     css = _CSS_TEMPLATE.substitute(colors or COLORS)
     return css.replace("<style>", "<style>\n" + INTER_FONT_FACE_CSS, 1)

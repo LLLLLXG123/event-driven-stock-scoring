@@ -84,6 +84,7 @@ def test_rank_sorts_desc_and_sets_detail():
     ranked = rank_events(events, KB)
     assert ranked[0].title == "央行降准落地 A股迎利好"
     assert ranked[0].score == 10.0
+    assert ranked[0].score_detail is not None
     assert ranked[0].score_detail["event_type"]["tier"] == "货币政策"
     assert ranked[0].score >= ranked[1].score >= ranked[2].score
 
@@ -171,5 +172,6 @@ def test_apply_timeliness_combines_score_and_sorts():
     assert out[0].score == pytest.approx(5.66, abs=0.05)   # 8 × 0.5^0.5
     assert out[1].score == 3.0                          # 今天的小事
     # 拆解记入 _timeliness 供详情区透明展示，base 保留
+    assert out[0].score_detail is not None
     assert out[0].score_detail["_timeliness"]["base"] == 8.0
     assert out[0].score_detail["_timeliness"]["age_days"] == 30

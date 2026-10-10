@@ -55,9 +55,10 @@ def test_pipeline_scores_stores_and_analyzes_top_n(tmp_path):
     assert llm.calls == 1
     top = db.get_events()[0]
     assert top.title == "降准利好"
+    assert top.id is not None
     assert db.get_analysis_for_event(top.id) is not None
     others = [e for e in db.get_events() if e.title != "降准利好"]
-    assert all(db.get_analysis_for_event(e.id) is None for e in others)
+    assert all(e.id is not None and db.get_analysis_for_event(e.id) is None for e in others)
 
 
 def test_pipeline_skips_already_analyzed(tmp_path):
@@ -113,7 +114,8 @@ def test_fetch_and_ingest_stores_without_analyzing(tmp_path):
     assert n == 2                       # 返回抓取条数
     assert len(db.get_events()) == 2    # 已入库
     # 关键：没有任何事件被解析
-    assert all(db.get_analysis_for_event(e.id) is None for e in db.get_events())
+    assert all(e.id is not None and db.get_analysis_for_event(e.id) is None
+               for e in db.get_events())
 
 
 from securities.pipeline import _enabled_sources

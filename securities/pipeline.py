@@ -29,6 +29,7 @@ def analyze_top_n(db: Storage, llm, config: Dict[str, Any]) -> None:
     stored = db.get_events()
     top_n = int(config.get("top_n", 8))
     for event in stored[:top_n]:
+        assert event.id is not None
         if db.get_analysis_for_event(event.id) is not None:
             continue
         analysis = analyze_event(event, llm, evidence=event.score_detail)

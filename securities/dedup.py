@@ -5,7 +5,7 @@
 import re
 import unicodedata
 from difflib import SequenceMatcher
-from typing import Dict, List, Tuple
+from typing import Dict, List, Optional, Tuple
 
 from securities.models import NewsEvent
 
@@ -42,7 +42,7 @@ def _publish_date_str(e: NewsEvent) -> str:
     return s if re.match(r"\d{4}-\d{2}-\d{2}$", s) else ""
 
 
-def merge_source(base: str, extra: str) -> str:
+def merge_source(base: Optional[str], extra: Optional[str]) -> str:
     """源名合并："东方财富" + "财联社" → "东方财富/财联社"，已含的不重复追加。"""
     parts = [p for p in str(base or "").split("/") if p]
     for p in str(extra or "").split("/"):
@@ -89,6 +89,7 @@ def dedup_events(new_events: List[NewsEvent], existing: List[NewsEvent],
             continue
         merged = merge_source(hit.source, e.source)
         if merged != hit.source:
+            assert hit.id is not None   # existing 来自库，必有 id
             hit.source = merged   # 同批次多条命中同一库内事件时在此基础上继续合并
             updates[hit.id] = merged
     return remaining, list(updates.items())

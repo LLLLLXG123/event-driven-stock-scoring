@@ -75,7 +75,7 @@ def freshness_factor(event: NewsEvent, today: date, hl_map: Dict[str, float],
         return 1.0
     age = max(0, (today - d).days)
     tier = ((event.score_detail or {}).get("event_type") or {}).get("tier")
-    hl = hl_map.get(tier, default_half_life_days)
+    hl = hl_map.get(tier or "", default_half_life_days)
     if hl <= 0:
         return 1.0
     return 0.5 ** (age / hl)
@@ -99,7 +99,7 @@ def apply_timeliness(events: List[NewsEvent], today: date, hl_map: Dict[str, flo
             "base": base,
             "freshness": round(fresh, 3),
             "age_days": (today - d).days if d else None,
-            "half_life_days": hl_map.get(tier, default_half_life_days),
+            "half_life_days": hl_map.get(tier or "", default_half_life_days),
         }}
     return sorted(events, key=lambda e: e.score, reverse=True)
 

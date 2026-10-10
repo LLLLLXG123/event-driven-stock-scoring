@@ -1,4 +1,5 @@
 from datetime import date
+from typing import Optional
 
 from securities.models import Analysis, NewsEvent
 from securities.views import (direction_info, filter_events, overview_stats,
@@ -19,7 +20,7 @@ def test_direction_info_threshold_tunable():
 
 
 def make_event(id=1, title="央行降准", content="正文", score=5.0,
-               publish_time="2026-06-11 09:00:00", fetched_at="2026-06-11T10:00:00"):
+               publish_time="2026-06-11 09:00:00", fetched_at: Optional[str] = "2026-06-11T10:00:00"):
     return NewsEvent(
         id=id, title=title, content=content, source="东方财富", url=f"http://x/{id}",
         publish_time=publish_time, fetched_at=fetched_at, score=score,

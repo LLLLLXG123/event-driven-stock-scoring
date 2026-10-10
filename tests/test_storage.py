@@ -33,6 +33,7 @@ def test_save_and_get_analysis(tmp_path):
     db.init_db()
     db.save_events([make_event("A")])
     eid = db.get_events()[0].id
+    assert eid is not None
     a = Analysis(
         event_id=eid, event_type="货币政策", industry_chain="银行→地产",
         beneficiaries=[{"name": "X", "code": "600000", "reason": "息差"}],
@@ -56,6 +57,7 @@ def test_score_detail_roundtrip(tmp_path):
                                                  "sub_score": 3.0}})
     db.save_events([e])
     got = db.get_events()[0]
+    assert got.score_detail is not None
     assert got.score_detail["entity_level"]["word"] == "国务院"
 
 
@@ -99,6 +101,7 @@ def test_analysis_reasons_roundtrip(tmp_path):
                  short_term_reason="流动性宽松", long_term_reason="影响有限")
     db.save_analysis(a)
     got = db.get_analysis_for_event(1)
+    assert got is not None
     assert got.short_term_reason == "流动性宽松"
     assert got.long_term_reason == "影响有限"
 
@@ -107,7 +110,8 @@ def test_get_analyzed_ids(tmp_path):
     db = Storage(str(tmp_path / "t.db"))
     db.init_db()
     db.save_events([make_event("A"), make_event("B")])
-    ids = [e.id for e in db.get_events()]
+    ids = [e.id for e in db.get_events() if e.id is not None]
+    assert len(ids) == 2
     a = Analysis(
         event_id=ids[0], event_type="货币政策", industry_chain="银行",
         beneficiaries=[], losers=[], short_term_score=1.0, long_term_score=1.0,
@@ -146,7 +150,8 @@ def test_get_analyses_for_events_batch(tmp_path):
     db = Storage(str(tmp_path / "t.db"))
     db.init_db()
     db.save_events([make_event("A"), make_event("B"), make_event("C")])
-    ids = [e.id for e in db.get_events()]
+    ids = [e.id for e in db.get_events() if e.id is not None]
+    assert len(ids) == 3
     for eid in ids[:2]:  # 只给前两条建解析
         db.save_analysis(Analysis(
             event_id=eid, event_type="货币政策", industry_chain="银行",
@@ -189,6 +194,7 @@ def test_update_event_source(tmp_path):
     db.init_db()
     db.save_events([make_event("A")])
     eid = db.get_events()[0].id
+    assert eid is not None
     db.update_event_source(eid, "东方财富/财联社")
     assert db.get_events()[0].source == "东方财富/财联社"
 
