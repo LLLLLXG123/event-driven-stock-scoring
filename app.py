@@ -9,7 +9,7 @@ from securities.export import events_to_csv, events_to_markdown
 from securities.live_news import build_news_html, latest_news
 from securities.scoring import apply_timeliness, half_life_map, load_knowledge_base
 from securities.scroll import NOOP_HTML, build_scroll_into_view_html
-from securities.views import (TIER_ORDER, base_score, direction_info, filter_events,
+from securities.views import (DEFAULT_TIERS, TIER_ORDER, base_score, direction_info, filter_events,
                               materiality_tier, overview_stats, paginate_events, tier_counts)
 
 st.set_page_config(page_title="事件驱动选股", layout="wide")
@@ -56,9 +56,10 @@ def _tier_thresholds() -> dict:
         with open("config/scoring.yaml", encoding="utf-8") as f:
             cfg = yaml.safe_load(f) or {}
         t = cfg.get("tiers") or {}
-        return {"major": float(t.get("major", 6.05)), "notable": float(t.get("notable", 3.50))}
+        return {"major": float(t.get("major", DEFAULT_TIERS["major"])),
+                "notable": float(t.get("notable", DEFAULT_TIERS["notable"]))}
     except (OSError, ValueError, TypeError):
-        return {"major": 6.05, "notable": 3.50}
+        return dict(DEFAULT_TIERS)
 
 
 TIERS = _tier_thresholds()
@@ -385,12 +386,12 @@ with col_stats:
     if filtered:
         ts = datetime.now().strftime("%Y%m%d_%H%M")
         st.download_button(
-            "导出 CSV", data=events_to_csv(filtered, analyses_map).encode("utf-8-sig"),
+            "导出 CSV", data=events_to_csv(filtered, analyses_map, TIERS).encode("utf-8-sig"),
             file_name=f"事件导出_{ts}.csv", mime="text/csv",
             use_container_width=True)
         st.download_button(
             "导出 Markdown",
-            data=events_to_markdown(filtered, analyses_map, DIRECTION_STRONG).encode("utf-8"),
+            data=events_to_markdown(filtered, analyses_map, DIRECTION_STRONG, TIERS).encode("utf-8"),
             file_name=f"事件导出_{ts}.md", mime="text/markdown",
             use_container_width=True)
     stats = overview_stats(filtered, analyzed_ids, analyses, date.today())

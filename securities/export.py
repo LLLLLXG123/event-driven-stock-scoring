@@ -5,9 +5,9 @@ from datetime import datetime
 from typing import Dict, List, Optional
 
 from securities.models import Analysis, NewsEvent
-from securities.views import direction_info
+from securities.views import DEFAULT_TIERS, base_score, direction_info, materiality_tier
 
-CSV_HEADER = ["标题", "来源", "发布时间", "权重", "事件类型", "产业链",
+CSV_HEADER = ["标题", "来源", "发布时间", "权重", "显著性档位", "事件类型", "产业链",
               "受益标的", "受损标的", "短期情绪", "长期趋势", "置信度",
               "短期理由", "长期理由", "原文链接"]
 
@@ -22,14 +22,21 @@ def _fmt_targets(items: Optional[List[dict]]) -> str:
     return "；".join(parts)
 
 
+def _tier(e: NewsEvent, thresholds: Optional[Dict[str, float]]) -> str:
+    """显著性档位按重要性原分判定（与界面口径一致）；"权重"列仍是含时效的排序分。"""
+    return materiality_tier(base_score(e), thresholds or DEFAULT_TIERS)
+
+
 def events_to_csv(events: List[NewsEvent],
-                  analyses_map: Dict[int, Analysis]) -> str:
+                  analyses_map: Dict[int, Analysis],
+                  tier_thresholds: Optional[Dict[str, float]] = None) -> str:
     buf = io.StringIO()
     w = csv.writer(buf)
     w.writerow(CSV_HEADER)
     for e in events:
         a = analyses_map.get(e.id) if e.id is not None else None
-        base = [e.title, e.source or "", e.publish_time or "", f"{e.score:.1f}"]
+        base = [e.title, e.source or "", e.publish_time or "", f"{e.score:.1f}",
+                _tier(e, tier_thresholds)]
         if a is None:
             w.writerow(base + [""] * 9 + [e.url or ""])
         else:
@@ -46,11 +53,12 @@ def events_to_csv(events: List[NewsEvent],
 
 def events_to_markdown(events: List[NewsEvent],
                        analyses_map: Dict[int, Analysis],
-                       strong: float = 2.0) -> str:
+                       strong: float = 2.0,
+                       tier_thresholds: Optional[Dict[str, float]] = None) -> str:
     ts = datetime.now().strftime("%Y-%m-%d %H:%M")
     lines = [f"# 事件导出 · {ts} · 共 {len(events)} 条", ""]
     for i, e in enumerate(events, 1):
-        lines.append(f"## {i}. {e.title}（权重 {e.score:.1f}）")
+        lines.append(f"## {i}. {e.title}（显著性 {_tier(e, tier_thresholds)} · 权重 {e.score:.1f}）")
         meta = f"- 来源 {e.source or '—'} · {e.publish_time or '—'}"
         if e.url:
             meta += f" · [原文]({e.url})"

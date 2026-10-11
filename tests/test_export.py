@@ -24,7 +24,7 @@ def _an(eid):
 def test_csv_has_header_and_one_row_per_event():
     rows = list(csv.reader(io.StringIO(events_to_csv([_ev(1), _ev(2)], {}))))
     assert rows[0] == CSV_HEADER
-    assert len(CSV_HEADER) == 14
+    assert len(CSV_HEADER) == 15
     assert len(rows) == 3            # 表头 + 2 行
 
 
@@ -48,7 +48,7 @@ def test_csv_unanalyzed_event_has_empty_analysis_cols():
 
 def test_markdown_has_section_direction_and_confidence():
     md = events_to_markdown([_ev(1)], {1: _an(1)})
-    assert "## 1. 央行降准（权重 8.5）" in md
+    assert "## 1. 央行降准（显著性 重大 · 权重 8.5）" in md
     assert "短期 +3.0（偏利好）" in md       # 3.0 >= strong(2)
     assert "长期 -2.0（偏利空）" in md       # -2.0 <= -strong
     assert "置信度 60%" in md
@@ -68,3 +68,20 @@ def test_markdown_omits_link_when_no_url():
                   fetched_at="t", score=3.0)
     md = events_to_markdown([e], {})
     assert "[原文]" not in md
+
+
+def test_csv_tier_column_uses_base_score_and_thresholds():
+    """档位按重要性原分判定（时效衰减后的权重低也仍是重大），阈值可注入。"""
+    e = _ev(1, score=2.0)
+    e.score_detail = {"_timeliness": {"base": 7.0, "freshness": 0.29}}
+    d = dict(zip(CSV_HEADER, list(csv.reader(io.StringIO(events_to_csv([e], {}))))[1]))
+    assert d["权重"] == "2.0" and d["显著性档位"] == "重大"
+    th = {"major": 9.0, "notable": 5.0}
+    d = dict(zip(CSV_HEADER, list(csv.reader(io.StringIO(
+        events_to_csv([e], {}, tier_thresholds=th))))[1]))
+    assert d["显著性档位"] == "值得关注"
+
+
+def test_markdown_tier_label_for_ordinary_event():
+    md = events_to_markdown([_ev(1, score=1.2)], {})
+    assert "## 1. 央行降准（显著性 一般 · 权重 1.2）" in md

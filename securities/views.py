@@ -18,6 +18,8 @@ def direction_info(score: float, strong: float = 2.0) -> Tuple[str, str]:
 
 
 TIER_ORDER = ["重大", "值得关注", "一般"]
+# config/scoring.yaml 缺 tiers 时的兜底阈值（与配置同值：窗口内前 1% / 前 10%）
+DEFAULT_TIERS = {"major": 6.05, "notable": 3.50}
 
 
 def base_score(e: NewsEvent) -> float:
