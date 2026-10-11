@@ -2,7 +2,8 @@
 
 用法（项目根目录；先 `python3 -m scripts.backfill_eastmoney` 补齐连续新闻、
 `python3 scripts/m2_event_study.py fetch --refresh` 重拉行情）：
-    python3 -m scripts.m2prime_event_study
+    python3 -m scripts.m2prime_event_study               # M2′：标题词典映射
+    python3 -m scripts.m2prime_event_study --mapping bk  # M2″：东财发布方板块代码映射（修订稿 §11）
 
 与 M2 一期的区别（对应修订稿 D2–D5、H2/H3/H6/H7）：
 - 样本：2026-07-08 起**连续**新闻窗口内的 (ETF, 交易日) 全面板，含无新闻日（D4）；
@@ -16,8 +17,10 @@
 
 from __future__ import annotations
 
+import csv
 import json
 import sqlite3
+import sys
 from datetime import date, datetime
 
 import numpy as np
@@ -37,6 +40,31 @@ CRITERIA = {
     "H7": "加入文本长度控制后 Score 系数仍 > 0 且 p < 0.05",
     "H6": "估计权重的样本外榜首命中率显著高于等权（bootstrap 95% CI 不含 0）才替换权重",
 }
+
+
+# ---------------------------------------------------------------- 映射
+def _lexicon_etfs(r) -> list:
+    return [BOARD_ETF[b] for b in match_boards(r["title"]) if b in BOARD_ETF]
+
+
+def _load_bk_map() -> dict:
+    with open("validation/m2pp_bk_etf.csv", encoding="utf-8-sig") as f:
+        return {row["bk_code"]: row["etf"] for row in csv.DictReader(f)}
+
+
+_BK = None
+
+
+def _bk_etfs(r) -> list:
+    """发布方标注的 90.BK 板块代码 → ETF（映射表运行前冻结，见修订稿 §11）。"""
+    global _BK
+    if _BK is None:
+        _BK = _load_bk_map()
+    codes = json.loads(r["related_codes"]) if isinstance(r["related_codes"], str) else []
+    return sorted({_BK[c] for c in codes if c in _BK})
+
+
+MAPPER = _lexicon_etfs
 
 
 # ---------------------------------------------------------------- 数据
@@ -73,7 +101,7 @@ def load_prices():
 
 def load_events(days):
     con = sqlite3.connect("securities.db")
-    ev = pd.read_sql("select id, title, content, publish_time, score, score_detail from events", con)
+    ev = pd.read_sql("select id, title, content, publish_time, score, score_detail, related_codes from events", con)
     ev["sd"] = ev["score_detail"].apply(lambda s: json.loads(s) if isinstance(s, str) and s else {})
     for k in DIMS:
         ev[k] = ev["sd"].apply(lambda d, k=k: (d.get(k) or {}).get("tier"))
@@ -87,10 +115,8 @@ def load_events(days):
 def h2_h7(p: pd.DataFrame, ev: pd.DataFrame, last_day) -> pd.DataFrame:
     rows = []
     for _, r in ev.iterrows():
-        for b in match_boards(r["title"]):
-            if b in BOARD_ETF:
-                rows.append({"etf": BOARD_ETF[b], "d": r["t0"], "score": r["score"], "clen": r["clen"],
-                             "id": r["id"]})
+        for code in MAPPER(r):
+            rows.append({"etf": code, "d": r["t0"], "score": r["score"], "clen": r["clen"], "id": r["id"]})
     m = pd.DataFrame(rows)
     top = m.sort_values("score", ascending=False).groupby(["etf", "d"]).head(1)
     cnt = m.groupby(["etf", "d"]).size().rename("n_events").reset_index()
@@ -166,9 +192,8 @@ def h6(panel: pd.DataFrame, ev: pd.DataFrame) -> None:
     rows = []
     for _, r in ev.iterrows():
         x = [(r["sd"][k]["sub_score"] / mx[k]) if k in r["sd"] else 0.0 for k in DIMS]
-        for b in match_boards(r["title"]):
-            if b in BOARD_ETF:
-                rows.append({"etf": BOARD_ETF[b], "d": r["t0"], **dict(zip(DIMS, x))})
+        for code in MAPPER(r):
+            rows.append({"etf": code, "d": r["t0"], **dict(zip(DIMS, x))})
     m = pd.DataFrame(rows)
     nz = panel[panel["news"] == 1][["etf", "d", "dstr", "U"]].copy()
     nz["hi"] = nz["U"] >= nz["U"].quantile(0.8)        # "高反应格"：有新闻格中 U 前 20%
@@ -221,6 +246,9 @@ def coverage(ev: pd.DataFrame, days) -> None:
 
 
 if __name__ == "__main__":
+    if "--mapping" in sys.argv and sys.argv[sys.argv.index("--mapping") + 1] == "bk":
+        MAPPER = _bk_etfs
+        print("映射：东财发布方板块代码（M2″）")
     prices, index, trading_days = load_prices()
     events = load_events(trading_days)
     last = max(d for d in trading_days if d <= events["t0"].max())
