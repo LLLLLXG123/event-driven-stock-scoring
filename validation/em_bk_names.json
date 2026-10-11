@@ -1,0 +1,2034 @@
+{
+"90.BK1296": {
+"name": "视频媒体",
+"kind": "industry"
+},
+"90.BK1298": {
+"name": "文字媒体",
+"kind": "industry"
+},
+"90.BK1518": {
+"name": "种子",
+"kind": "industry"
+},
+"90.BK1299": {
+"name": "影视动漫制作",
+"kind": "industry"
+},
+"90.BK1222": {
+"name": "影视院线",
+"kind": "industry"
+},
+"90.BK1291": {
+"name": "电视广播Ⅲ",
+"kind": "industry"
+},
+"90.BK1219": {
+"name": "电视广播Ⅱ",
+"kind": "industry"
+},
+"90.BK1221": {
+"name": "数字媒体",
+"kind": "industry"
+},
+"90.BK1431": {
+"name": "有机硅",
+"kind": "industry"
+},
+"90.BK1448": {
+"name": "横向通用软件",
+"kind": "industry"
+},
+"90.BK1617": {
+"name": "黄金",
+"kind": "industry"
+},
+"90.BK1289": {
+"name": "大众出版",
+"kind": "industry"
+},
+"90.BK1261": {
+"name": "种植业",
+"kind": "industry"
+},
+"90.BK1416": {
+"name": "粘胶",
+"kind": "industry"
+},
+"90.BK0486": {
+"name": "传媒",
+"kind": "industry"
+},
+"90.BK1218": {
+"name": "出版",
+"kind": "industry"
+},
+"90.BK0732": {
+"name": "贵金属",
+"kind": "industry"
+},
+"90.BK1516": {
+"name": "其他种植业",
+"kind": "industry"
+},
+"90.BK1297": {
+"name": "图片媒体",
+"kind": "industry"
+},
+"90.BK1552": {
+"name": "超市",
+"kind": "industry"
+},
+"90.BK1300": {
+"name": "院线",
+"kind": "industry"
+},
+"90.BK1290": {
+"name": "教育出版",
+"kind": "industry"
+},
+"90.BK1293": {
+"name": "营销代理",
+"kind": "industry"
+},
+"90.BK1599": {
+"name": "其他医疗服务",
+"kind": "industry"
+},
+"90.BK1220": {
+"name": "广告营销",
+"kind": "industry"
+},
+"90.BK1551": {
+"name": "百货",
+"kind": "industry"
+},
+"90.BK1515": {
+"name": "粮食种植",
+"kind": "industry"
+},
+"90.BK1294": {
+"name": "门户网站",
+"kind": "industry"
+},
+"90.BK1602": {
+"name": "诊断服务",
+"kind": "industry"
+},
+"90.BK1412": {
+"name": "氨纶",
+"kind": "industry"
+},
+"90.BK1306": {
+"name": "蓄电池及其他电池",
+"kind": "industry"
+},
+"90.BK0737": {
+"name": "软件开发",
+"kind": "industry"
+},
+"90.BK1301": {
+"name": "游戏Ⅲ",
+"kind": "industry"
+},
+"90.BK1046": {
+"name": "游戏Ⅱ",
+"kind": "industry"
+},
+"90.BK1319": {
+"name": "硅料硅片",
+"kind": "industry"
+},
+"90.BK1292": {
+"name": "广告媒体",
+"kind": "industry"
+},
+"90.BK1616": {
+"name": "白银",
+"kind": "industry"
+},
+"90.BK1361": {
+"name": "期货",
+"kind": "industry"
+},
+"90.BK0482": {
+"name": "一般零售",
+"kind": "industry"
+},
+"90.BK1553": {
+"name": "多业态零售",
+"kind": "industry"
+},
+"90.BK1585": {
+"name": "乳品",
+"kind": "industry"
+},
+"90.BK1447": {
+"name": "垂直应用软件",
+"kind": "industry"
+},
+"90.BK1356": {
+"name": "其他饰品",
+"kind": "industry"
+},
+"90.BK1504": {
+"name": "粮油加工",
+"kind": "industry"
+},
+"90.BK1465": {
+"name": "防水材料",
+"kind": "industry"
+},
+"90.BK1506": {
+"name": "农业综合Ⅲ",
+"kind": "industry"
+},
+"90.BK1257": {
+"name": "农业综合Ⅱ",
+"kind": "industry"
+},
+"90.BK1295": {
+"name": "其他数字媒体",
+"kind": "industry"
+},
+"90.BK1302": {
+"name": "电池化学品",
+"kind": "industry"
+},
+"90.BK1546": {
+"name": "电商服务",
+"kind": "industry"
+},
+"90.BK1282": {
+"name": "饮料乳品",
+"kind": "industry"
+},
+"90.BK1207": {
+"name": "计算机",
+"kind": "industry"
+},
+"90.BK1213": {
+"name": "商贸零售",
+"kind": "industry"
+},
+"90.BK1513": {
+"name": "海洋捕捞",
+"kind": "industry"
+},
+"90.BK1510": {
+"name": "其他养殖",
+"kind": "industry"
+},
+"90.BK1353": {
+"name": "家纺",
+"kind": "industry"
+},
+"90.BK1260": {
+"name": "渔业",
+"kind": "industry"
+},
+"90.BK1514": {
+"name": "水产养殖",
+"kind": "industry"
+},
+"90.BK1505": {
+"name": "其他农产品加工",
+"kind": "industry"
+},
+"90.BK1556": {
+"name": "教育运营及其他",
+"kind": "industry"
+},
+"90.BK1444": {
+"name": "IT服务Ⅲ",
+"kind": "industry"
+},
+"90.BK1238": {
+"name": "IT服务Ⅱ",
+"kind": "industry"
+},
+"90.BK0433": {
+"name": "农林牧渔",
+"kind": "industry"
+},
+"90.BK1498": {
+"name": "品牌化妆品",
+"kind": "industry"
+},
+"90.BK1568": {
+"name": "人力资源服务",
+"kind": "industry"
+},
+"90.BK1404": {
+"name": "农用机械",
+"kind": "industry"
+},
+"90.BK1452": {
+"name": "卫浴电器",
+"kind": "industry"
+},
+"90.BK0734": {
+"name": "饰品",
+"kind": "industry"
+},
+"90.BK1359": {
+"name": "金融控股",
+"kind": "industry"
+},
+"90.BK1517": {
+"name": "食用菌",
+"kind": "industry"
+},
+"90.BK1256": {
+"name": "农产品加工",
+"kind": "industry"
+},
+"90.BK1321": {
+"name": "火电设备",
+"kind": "industry"
+},
+"90.BK1366": {
+"name": "证券Ⅲ",
+"kind": "industry"
+},
+"90.BK0473": {
+"name": "证券Ⅱ",
+"kind": "industry"
+},
+"90.BK1565": {
+"name": "会展服务",
+"kind": "industry"
+},
+"90.BK1557": {
+"name": "培训教育",
+"kind": "industry"
+},
+"90.BK1433": {
+"name": "复合肥",
+"kind": "industry"
+},
+"90.BK1357": {
+"name": "钟表珠宝",
+"kind": "industry"
+},
+"90.BK1424": {
+"name": "氟化工",
+"kind": "industry"
+},
+"90.BK1033": {
+"name": "电池",
+"kind": "industry"
+},
+"90.BK1456": {
+"name": "其他家电Ⅲ",
+"kind": "industry"
+},
+"90.BK1243": {
+"name": "其他家电Ⅱ",
+"kind": "industry"
+},
+"90.BK1499": {
+"name": "医美服务",
+"kind": "industry"
+},
+"90.BK1543": {
+"name": "娱乐用品",
+"kind": "industry"
+},
+"90.BK1508": {
+"name": "畜禽饲料",
+"kind": "industry"
+},
+"90.BK1252": {
+"name": "化妆品",
+"kind": "industry"
+},
+"90.BK1509": {
+"name": "水产饲料",
+"kind": "industry"
+},
+"90.BK1203": {
+"name": "非银金融",
+"kind": "industry"
+},
+"90.BK1594": {
+"name": "化学制剂",
+"kind": "industry"
+},
+"90.BK1620": {
+"name": "钴",
+"kind": "industry"
+},
+"90.BK1268": {
+"name": "互联网电商",
+"kind": "industry"
+},
+"90.BK1555": {
+"name": "专业连锁Ⅲ",
+"kind": "industry"
+},
+"90.BK1270": {
+"name": "专业连锁Ⅱ",
+"kind": "industry"
+},
+"90.BK1266": {
+"name": "文娱用品",
+"kind": "industry"
+},
+"90.BK1492": {
+"name": "焦炭Ⅲ",
+"kind": "industry"
+},
+"90.BK1249": {
+"name": "焦炭Ⅱ",
+"kind": "industry"
+},
+"90.BK1581": {
+"name": "预加工食品",
+"kind": "industry"
+},
+"90.BK1349": {
+"name": "棉纺",
+"kind": "industry"
+},
+"90.BK1337": {
+"name": "品牌消费电子",
+"kind": "industry"
+},
+"90.BK1435": {
+"name": "磷肥及磷化工",
+"kind": "industry"
+},
+"90.BK1608": {
+"name": "中药Ⅲ",
+"kind": "industry"
+},
+"90.BK1040": {
+"name": "中药Ⅱ",
+"kind": "industry"
+},
+"90.BK1458": {
+"name": "个护小家电",
+"kind": "industry"
+},
+"90.BK1577": {
+"name": "啤酒",
+"kind": "industry"
+},
+"90.BK0740": {
+"name": "教育",
+"kind": "industry"
+},
+"90.BK1446": {
+"name": "其他计算机设备",
+"kind": "industry"
+},
+"90.BK1606": {
+"name": "线下药店",
+"kind": "industry"
+},
+"90.BK1497": {
+"name": "化妆品制造及其他",
+"kind": "industry"
+},
+"90.BK1554": {
+"name": "商业物业经营",
+"kind": "industry"
+},
+"90.BK1441": {
+"name": "其他橡胶制品",
+"kind": "industry"
+},
+"90.BK0738": {
+"name": "多元金融",
+"kind": "industry"
+},
+"90.BK1560": {
+"name": "酒店",
+"kind": "industry"
+},
+"90.BK1601": {
+"name": "医院",
+"kind": "industry"
+},
+"90.BK1420": {
+"name": "其他化学原料",
+"kind": "industry"
+},
+"90.BK1583": {
+"name": "零食",
+"kind": "industry"
+},
+"90.BK1621": {
+"name": "锂",
+"kind": "industry"
+},
+"90.BK1427": {
+"name": "民爆制品",
+"kind": "industry"
+},
+"90.BK1015": {
+"name": "能源金属",
+"kind": "industry"
+},
+"90.BK1586": {
+"name": "软饮料",
+"kind": "industry"
+},
+"90.BK1318": {
+"name": "光伏主材",
+"kind": "industry"
+},
+"90.BK1352": {
+"name": "非运动服装",
+"kind": "industry"
+},
+"90.BK1502": {
+"name": "林业Ⅲ",
+"kind": "industry"
+},
+"90.BK1255": {
+"name": "林业Ⅱ",
+"kind": "industry"
+},
+"90.BK0465": {
+"name": "化学制药",
+"kind": "industry"
+},
+"90.BK0735": {
+"name": "计算机设备",
+"kind": "industry"
+},
+"90.BK1597": {
+"name": "血液制品",
+"kind": "industry"
+},
+"90.BK1534": {
+"name": "印刷",
+"kind": "industry"
+},
+"90.BK1303": {
+"name": "锂电池",
+"kind": "industry"
+},
+"90.BK1489": {
+"name": "快递",
+"kind": "industry"
+},
+"90.BK1035": {
+"name": "美容护理",
+"kind": "industry"
+},
+"90.BK1598": {
+"name": "疫苗",
+"kind": "industry"
+},
+"90.BK1258": {
+"name": "饲料",
+"kind": "industry"
+},
+"90.BK1614": {
+"name": "铅锌",
+"kind": "industry"
+},
+"90.BK0436": {
+"name": "纺织服饰",
+"kind": "industry"
+},
+"90.BK1225": {
+"name": "服装家纺",
+"kind": "industry"
+},
+"90.BK1432": {
+"name": "氮肥",
+"kind": "industry"
+},
+"90.BK1564": {
+"name": "体育Ⅲ",
+"kind": "industry"
+},
+"90.BK1273": {
+"name": "体育Ⅱ",
+"kind": "industry"
+},
+"90.BK0438": {
+"name": "食品饮料",
+"kind": "industry"
+},
+"90.BK1216": {
+"name": "医药生物",
+"kind": "industry"
+},
+"90.BK1042": {
+"name": "医药商业",
+"kind": "industry"
+},
+"90.BK1539": {
+"name": "定制家居",
+"kind": "industry"
+},
+"90.BK1538": {
+"name": "瓷砖地板",
+"kind": "industry"
+},
+"90.BK1493": {
+"name": "动力煤",
+"kind": "industry"
+},
+"90.BK1281": {
+"name": "休闲食品",
+"kind": "industry"
+},
+"90.BK0437": {
+"name": "煤炭",
+"kind": "industry"
+},
+"90.BK1547": {
+"name": "跨境电商",
+"kind": "industry"
+},
+"90.BK1542": {
+"name": "文化用品",
+"kind": "industry"
+},
+"90.BK1605": {
+"name": "医疗设备",
+"kind": "industry"
+},
+"90.BK1271": {
+"name": "酒店餐饮",
+"kind": "industry"
+},
+"90.BK1044": {
+"name": "生物制品",
+"kind": "industry"
+},
+"90.BK0731": {
+"name": "农化制品",
+"kind": "industry"
+},
+"90.BK1579": {
+"name": "保健品",
+"kind": "industry"
+},
+"90.BK1607": {
+"name": "医药流通",
+"kind": "industry"
+},
+"90.BK1615": {
+"name": "铜",
+"kind": "industry"
+},
+"90.BK1550": {
+"name": "贸易Ⅲ",
+"kind": "industry"
+},
+"90.BK0484": {
+"name": "贸易Ⅱ",
+"kind": "industry"
+},
+"90.BK1454": {
+"name": "其他黑色家电",
+"kind": "industry"
+},
+"90.BK1429": {
+"name": "食品及饲料添加剂",
+"kind": "industry"
+},
+"90.BK1041": {
+"name": "医疗器械",
+"kind": "industry"
+},
+"90.BK1596": {
+"name": "其他生物制品",
+"kind": "industry"
+},
+"90.BK1250": {
+"name": "煤炭开采",
+"kind": "industry"
+},
+"90.BK1604": {
+"name": "医疗耗材",
+"kind": "industry"
+},
+"90.BK1582": {
+"name": "烘焙食品",
+"kind": "industry"
+},
+"90.BK1488": {
+"name": "跨境物流",
+"kind": "industry"
+},
+"90.BK1280": {
+"name": "食品加工",
+"kind": "industry"
+},
+"90.BK1563": {
+"name": "自然景区",
+"kind": "industry"
+},
+"90.BK1304": {
+"name": "锂电专用设备",
+"kind": "industry"
+},
+"90.BK1445": {
+"name": "安防设备",
+"kind": "industry"
+},
+"90.BK1018": {
+"name": "橡胶",
+"kind": "industry"
+},
+"90.BK1495": {
+"name": "生活用纸",
+"kind": "industry"
+},
+"90.BK1341": {
+"name": "房产租赁经纪",
+"kind": "industry"
+},
+"90.BK1272": {
+"name": "旅游及景区",
+"kind": "industry"
+},
+"90.BK1603": {
+"name": "体外诊断",
+"kind": "industry"
+},
+"90.BK1449": {
+"name": "冰洗",
+"kind": "industry"
+},
+"90.BK1419": {
+"name": "煤化工",
+"kind": "industry"
+},
+"90.BK1251": {
+"name": "个护用品",
+"kind": "industry"
+},
+"90.BK1561": {
+"name": "旅游综合",
+"kind": "industry"
+},
+"90.BK1214": {
+"name": "社会服务",
+"kind": "industry"
+},
+"90.BK1408": {
+"name": "机器人",
+"kind": "industry"
+},
+"90.BK1355": {
+"name": "运动服装",
+"kind": "industry"
+},
+"90.BK1533": {
+"name": "塑料包装",
+"kind": "industry"
+},
+"90.BK1259": {
+"name": "养殖业",
+"kind": "industry"
+},
+"90.BK1523": {
+"name": "汽车经销商",
+"kind": "industry"
+},
+"90.BK1329": {
+"name": "集成电路制造",
+"kind": "industry"
+},
+"90.BK1589": {
+"name": "通信应用增值服务",
+"kind": "industry"
+},
+"90.BK1562": {
+"name": "人工景区",
+"kind": "industry"
+},
+"90.BK1496": {
+"name": "洗护用品",
+"kind": "industry"
+},
+"90.BK1486": {
+"name": "仓储物流",
+"kind": "industry"
+},
+"90.BK1375": {
+"name": "光伏发电",
+"kind": "industry"
+},
+"90.BK1483": {
+"name": "高速公路",
+"kind": "industry"
+},
+"90.BK1224": {
+"name": "纺织制造",
+"kind": "industry"
+},
+"90.BK1315": {
+"name": "光伏电池组件",
+"kind": "industry"
+},
+"90.BK1389": {
+"name": "固废治理",
+"kind": "industry"
+},
+"90.BK1626": {
+"name": "稀土",
+"kind": "industry"
+},
+"90.BK1239": {
+"name": "白色家电",
+"kind": "industry"
+},
+"90.BK1622": {
+"name": "镍",
+"kind": "industry"
+},
+"90.BK1490": {
+"name": "原材料供应链服务",
+"kind": "industry"
+},
+"90.BK1549": {
+"name": "旅游零售Ⅲ",
+"kind": "industry"
+},
+"90.BK1269": {
+"name": "旅游零售Ⅱ",
+"kind": "industry"
+},
+"90.BK1511": {
+"name": "肉鸡养殖",
+"kind": "industry"
+},
+"90.BK1494": {
+"name": "焦煤",
+"kind": "industry"
+},
+"90.BK1240": {
+"name": "厨卫电器",
+"kind": "industry"
+},
+"90.BK0421": {
+"name": "铁路公路",
+"kind": "industry"
+},
+"90.BK0422": {
+"name": "物流",
+"kind": "industry"
+},
+"90.BK1019": {
+"name": "化学原料",
+"kind": "industry"
+},
+"90.BK1541": {
+"name": "卫浴制品",
+"kind": "industry"
+},
+"90.BK1369": {
+"name": "长材",
+"kind": "industry"
+},
+"90.BK1576": {
+"name": "调味发酵品Ⅲ",
+"kind": "industry"
+},
+"90.BK1278": {
+"name": "调味发酵品Ⅱ",
+"kind": "industry"
+},
+"90.BK1287": {
+"name": "工业金属",
+"kind": "industry"
+},
+"90.BK1501": {
+"name": "动物保健Ⅲ",
+"kind": "industry"
+},
+"90.BK1254": {
+"name": "动物保健Ⅱ",
+"kind": "industry"
+},
+"90.BK1436": {
+"name": "农药",
+"kind": "industry"
+},
+"90.BK1372": {
+"name": "冶钢辅料",
+"kind": "industry"
+},
+"90.BK1279": {
+"name": "非白酒",
+"kind": "industry"
+},
+"90.BK0736": {
+"name": "通信服务",
+"kind": "industry"
+},
+"90.BK1461": {
+"name": "玻璃制造",
+"kind": "industry"
+},
+"90.BK1212": {
+"name": "轻工制造",
+"kind": "industry"
+},
+"90.BK1472": {
+"name": "基建市政工程",
+"kind": "industry"
+},
+"90.BK1484": {
+"name": "公交",
+"kind": "industry"
+},
+"90.BK0440": {
+"name": "家居用品",
+"kind": "industry"
+},
+"90.BK1450": {
+"name": "空调",
+"kind": "industry"
+},
+"90.BK0727": {
+"name": "医疗服务",
+"kind": "industry"
+},
+"90.BK1365": {
+"name": "租赁",
+"kind": "industry"
+},
+"90.BK1467": {
+"name": "耐火材料",
+"kind": "industry"
+},
+"90.BK1426": {
+"name": "聚氨酯",
+"kind": "industry"
+},
+"90.BK1364": {
+"name": "资产管理",
+"kind": "industry"
+},
+"90.BK1479": {
+"name": "航空运输",
+"kind": "industry"
+},
+"90.BK1351": {
+"name": "印染",
+"kind": "industry"
+},
+"90.BK1457": {
+"name": "厨房小家电",
+"kind": "industry"
+},
+"90.BK1527": {
+"name": "轮胎轮毂",
+"kind": "industry"
+},
+"90.BK1244": {
+"name": "小家电",
+"kind": "industry"
+},
+"90.BK0420": {
+"name": "航空机场",
+"kind": "industry"
+},
+"90.BK1421": {
+"name": "钛白粉",
+"kind": "industry"
+},
+"90.BK1342": {
+"name": "房地产综合服务",
+"kind": "industry"
+},
+"90.BK1623": {
+"name": "钼",
+"kind": "industry"
+},
+"90.BK1485": {
+"name": "铁路运输",
+"kind": "industry"
+},
+"90.BK0538": {
+"name": "化学制品",
+"kind": "industry"
+},
+"90.BK1575": {
+"name": "白酒Ⅲ",
+"kind": "industry"
+},
+"90.BK1277": {
+"name": "白酒Ⅱ",
+"kind": "industry"
+},
+"90.BK1525": {
+"name": "车身附件及饰件",
+"kind": "industry"
+},
+"90.BK1415": {
+"name": "其他化学纤维",
+"kind": "industry"
+},
+"90.BK1348": {
+"name": "辅料",
+"kind": "industry"
+},
+"90.BK1418": {
+"name": "氯碱",
+"kind": "industry"
+},
+"90.BK1595": {
+"name": "原料药",
+"kind": "industry"
+},
+"90.BK1480": {
+"name": "机场",
+"kind": "industry"
+},
+"90.BK1588": {
+"name": "通信工程及服务",
+"kind": "industry"
+},
+"90.BK0471": {
+"name": "化学纤维",
+"kind": "industry"
+},
+"90.BK1414": {
+"name": "锦纶",
+"kind": "industry"
+},
+"90.BK1253": {
+"name": "医疗美容",
+"kind": "industry"
+},
+"90.BK1559": {
+"name": "餐饮",
+"kind": "industry"
+},
+"90.BK1512": {
+"name": "生猪养殖",
+"kind": "industry"
+},
+"90.BK1548": {
+"name": "综合电商",
+"kind": "industry"
+},
+"90.BK1045": {
+"name": "房地产服务",
+"kind": "industry"
+},
+"90.BK0478": {
+"name": "有色金属",
+"kind": "industry"
+},
+"90.BK1210": {
+"name": "交通运输",
+"kind": "industry"
+},
+"90.BK1474": {
+"name": "钢结构",
+"kind": "industry"
+},
+"90.BK1522": {
+"name": "其他运输设备",
+"kind": "industry"
+},
+"90.BK1265": {
+"name": "包装印刷",
+"kind": "industry"
+},
+"90.BK1350": {
+"name": "其他纺织",
+"kind": "industry"
+},
+"90.BK1503": {
+"name": "果蔬加工",
+"kind": "industry"
+},
+"90.BK1584": {
+"name": "熟食",
+"kind": "industry"
+},
+"90.BK1540": {
+"name": "其他家居用品",
+"kind": "industry"
+},
+"90.BK1043": {
+"name": "专业服务",
+"kind": "industry"
+},
+"90.BK1475": {
+"name": "国际工程",
+"kind": "industry"
+},
+"90.BK1228": {
+"name": "冶钢原料",
+"kind": "industry"
+},
+"90.BK1343": {
+"name": "物业管理",
+"kind": "industry"
+},
+"90.BK1363": {
+"name": "信托",
+"kind": "industry"
+},
+"90.BK1627": {
+"name": "综合Ⅲ",
+"kind": "industry"
+},
+"90.BK1217": {
+"name": "综合",
+"kind": "industry"
+},
+"90.BK0539": {
+"name": "综合Ⅱ",
+"kind": "industry"
+},
+"90.BK1226": {
+"name": "普钢",
+"kind": "industry"
+},
+"90.BK1401": {
+"name": "纺织服装设备",
+"kind": "industry"
+},
+"90.BK1434": {
+"name": "钾肥",
+"kind": "industry"
+},
+"90.BK1206": {
+"name": "基础化工",
+"kind": "industry"
+},
+"90.BK1367": {
+"name": "板材",
+"kind": "industry"
+},
+"90.BK1544": {
+"name": "大宗用纸",
+"kind": "industry"
+},
+"90.BK1347": {
+"name": "纺织鞋类制造",
+"kind": "industry"
+},
+"90.BK1587": {
+"name": "电信运营商",
+"kind": "industry"
+},
+"90.BK1566": {
+"name": "检测服务",
+"kind": "industry"
+},
+"90.BK1468": {
+"name": "其他建材Ⅲ",
+"kind": "industry"
+},
+"90.BK0479": {
+"name": "钢铁",
+"kind": "industry"
+},
+"90.BK1613": {
+"name": "铝",
+"kind": "industry"
+},
+"90.BK1536": {
+"name": "综合包装",
+"kind": "industry"
+},
+"90.BK1263": {
+"name": "摩托车及其他",
+"kind": "industry"
+},
+"90.BK1307": {
+"name": "电机Ⅲ",
+"kind": "industry"
+},
+"90.BK1030": {
+"name": "电机Ⅱ",
+"kind": "industry"
+},
+"90.BK1360": {
+"name": "金融信息服务",
+"kind": "industry"
+},
+"90.BK1016": {
+"name": "汽车服务",
+"kind": "industry"
+},
+"90.BK1535": {
+"name": "纸包装",
+"kind": "industry"
+},
+"90.BK1368": {
+"name": "钢铁管材",
+"kind": "industry"
+},
+"90.BK1371": {
+"name": "铁矿石",
+"kind": "industry"
+},
+"90.BK1267": {
+"name": "造纸",
+"kind": "industry"
+},
+"90.BK1423": {
+"name": "纺织化学制品",
+"kind": "industry"
+},
+"90.BK1463": {
+"name": "水泥制品",
+"kind": "industry"
+},
+"90.BK1532": {
+"name": "金属包装",
+"kind": "industry"
+},
+"90.BK1417": {
+"name": "纯碱",
+"kind": "industry"
+},
+"90.BK1358": {
+"name": "保险Ⅲ",
+"kind": "industry"
+},
+"90.BK0474": {
+"name": "保险Ⅱ",
+"kind": "industry"
+},
+"90.BK1031": {
+"name": "光伏设备",
+"kind": "industry"
+},
+"90.BK1487": {
+"name": "公路货运",
+"kind": "industry"
+},
+"90.BK1235": {
+"name": "环境治理",
+"kind": "industry"
+},
+"90.BK0424": {
+"name": "水泥",
+"kind": "industry"
+},
+"90.BK0456": {
+"name": "家用电器",
+"kind": "industry"
+},
+"90.BK1459": {
+"name": "清洁小家电",
+"kind": "industry"
+},
+"90.BK1464": {
+"name": "水泥制造",
+"kind": "industry"
+},
+"90.BK1247": {
+"name": "基础建设",
+"kind": "industry"
+},
+"90.BK1309": {
+"name": "电网自动化设备",
+"kind": "industry"
+},
+"90.BK1545": {
+"name": "特种纸",
+"kind": "industry"
+},
+"90.BK1346": {
+"name": "住宅开发",
+"kind": "industry"
+},
+"90.BK1526": {
+"name": "底盘与发动机系统",
+"kind": "industry"
+},
+"90.BK1570": {
+"name": "其他石化",
+"kind": "industry"
+},
+"90.BK1578": {
+"name": "其他酒类",
+"kind": "industry"
+},
+"90.BK1379": {
+"name": "热力服务",
+"kind": "industry"
+},
+"90.BK1370": {
+"name": "特钢Ⅲ",
+"kind": "industry"
+},
+"90.BK1227": {
+"name": "特钢Ⅱ",
+"kind": "industry"
+},
+"90.BK1200": {
+"name": "电力设备",
+"kind": "industry"
+},
+"90.BK1393": {
+"name": "工程机械整机",
+"kind": "industry"
+},
+"90.BK0728": {
+"name": "环保",
+"kind": "industry"
+},
+"90.BK1537": {
+"name": "成品家居",
+"kind": "industry"
+},
+"90.BK1451": {
+"name": "厨房电器",
+"kind": "industry"
+},
+"90.BK1521": {
+"name": "摩托车",
+"kind": "industry"
+},
+"90.BK1308": {
+"name": "电工仪器仪表",
+"kind": "industry"
+},
+"90.BK1491": {
+"name": "端到端供应链服务",
+"kind": "industry"
+},
+"90.BK1323": {
+"name": "综合电力设备商",
+"kind": "industry"
+},
+"90.BK1520": {
+"name": "综合乘用车",
+"kind": "industry"
+},
+"90.BK1354": {
+"name": "鞋帽及其他",
+"kind": "industry"
+},
+"90.BK1593": {
+"name": "通信终端及配件",
+"kind": "industry"
+},
+"90.BK0476": {
+"name": "装修建材",
+"kind": "industry"
+},
+"90.BK1211": {
+"name": "汽车",
+"kind": "industry"
+},
+"90.BK1442": {
+"name": "炭黑",
+"kind": "industry"
+},
+"90.BK1390": {
+"name": "水务及水治理",
+"kind": "industry"
+},
+"90.BK1460": {
+"name": "照明设备Ⅲ",
+"kind": "industry"
+},
+"90.BK1245": {
+"name": "照明设备Ⅱ",
+"kind": "industry"
+},
+"90.BK0481": {
+"name": "汽车零部件",
+"kind": "industry"
+},
+"90.BK1262": {
+"name": "乘用车",
+"kind": "industry"
+},
+"90.BK1530": {
+"name": "商用载货车",
+"kind": "industry"
+},
+"90.BK1428": {
+"name": "其他化学制品",
+"kind": "industry"
+},
+"90.BK1422": {
+"name": "无机盐",
+"kind": "industry"
+},
+"90.BK1482": {
+"name": "航运",
+"kind": "industry"
+},
+"90.BK1202": {
+"name": "房地产",
+"kind": "industry"
+},
+"90.BK1027": {
+"name": "小金属",
+"kind": "industry"
+},
+"90.BK1378": {
+"name": "其他能源发电",
+"kind": "industry"
+},
+"90.BK0450": {
+"name": "航运港口",
+"kind": "industry"
+},
+"90.BK1208": {
+"name": "建筑材料",
+"kind": "industry"
+},
+"90.BK1519": {
+"name": "电动乘用车",
+"kind": "industry"
+},
+"90.BK1590": {
+"name": "其他通信设备",
+"kind": "industry"
+},
+"90.BK0451": {
+"name": "房地产开发",
+"kind": "industry"
+},
+"90.BK1471": {
+"name": "工程咨询服务Ⅲ",
+"kind": "industry"
+},
+"90.BK0726": {
+"name": "工程咨询服务Ⅱ",
+"kind": "industry"
+},
+"90.BK1478": {
+"name": "装修装饰Ⅲ",
+"kind": "industry"
+},
+"90.BK0725": {
+"name": "装修装饰Ⅱ",
+"kind": "industry"
+},
+"90.BK0428": {
+"name": "电力",
+"kind": "industry"
+},
+"90.BK1476": {
+"name": "化学工程",
+"kind": "industry"
+},
+"90.BK1264": {
+"name": "商用车",
+"kind": "industry"
+},
+"90.BK1481": {
+"name": "港口",
+"kind": "industry"
+},
+"90.BK1377": {
+"name": "火力发电",
+"kind": "industry"
+},
+"90.BK1580": {
+"name": "肉制品",
+"kind": "industry"
+},
+"90.BK1398": {
+"name": "其他通用设备",
+"kind": "industry"
+},
+"90.BK1209": {
+"name": "建筑装饰",
+"kind": "industry"
+},
+"90.BK1241": {
+"name": "黑色家电",
+"kind": "industry"
+},
+"90.BK1406": {
+"name": "印刷包装机械",
+"kind": "industry"
+},
+"90.BK1380": {
+"name": "水力发电",
+"kind": "industry"
+},
+"90.BK1470": {
+"name": "房屋建设Ⅲ",
+"kind": "industry"
+},
+"90.BK1246": {
+"name": "房屋建设Ⅱ",
+"kind": "industry"
+},
+"90.BK1574": {
+"name": "油气开采Ⅲ",
+"kind": "industry"
+},
+"90.BK1276": {
+"name": "油气开采Ⅱ",
+"kind": "industry"
+},
+"90.BK1407": {
+"name": "工控设备",
+"kind": "industry"
+},
+"90.BK1316": {
+"name": "光伏辅材",
+"kind": "industry"
+},
+"90.BK1394": {
+"name": "轨交设备Ⅲ",
+"kind": "industry"
+},
+"90.BK1236": {
+"name": "轨交设备Ⅱ",
+"kind": "industry"
+},
+"90.BK1391": {
+"name": "综合环境治理",
+"kind": "industry"
+},
+"90.BK1500": {
+"name": "医美耗材",
+"kind": "industry"
+},
+"90.BK1529": {
+"name": "汽车电子电气系统",
+"kind": "industry"
+},
+"90.BK1376": {
+"name": "核力发电",
+"kind": "industry"
+},
+"90.BK1215": {
+"name": "通信",
+"kind": "industry"
+},
+"90.BK1320": {
+"name": "逆变器",
+"kind": "industry"
+},
+"90.BK1624": {
+"name": "其他小金属",
+"kind": "industry"
+},
+"90.BK1274": {
+"name": "炼化及贸易",
+"kind": "industry"
+},
+"90.BK1312": {
+"name": "线缆部件及其他",
+"kind": "industry"
+},
+"90.BK1411": {
+"name": "非金属材料Ⅲ",
+"kind": "industry"
+},
+"90.BK1020": {
+"name": "非金属材料Ⅱ",
+"kind": "industry"
+},
+"90.BK1387": {
+"name": "环保设备Ⅲ",
+"kind": "industry"
+},
+"90.BK1234": {
+"name": "环保设备Ⅱ",
+"kind": "industry"
+},
+"90.BK0427": {
+"name": "公用事业",
+"kind": "industry"
+},
+"90.BK0457": {
+"name": "电网设备",
+"kind": "industry"
+},
+"90.BK1572": {
+"name": "油气及炼化工程",
+"kind": "industry"
+},
+"90.BK0739": {
+"name": "工程机械",
+"kind": "industry"
+},
+"90.BK0910": {
+"name": "专用设备",
+"kind": "industry"
+},
+"90.BK1374": {
+"name": "风力发电",
+"kind": "industry"
+},
+"90.BK1402": {
+"name": "楼宇设备",
+"kind": "industry"
+},
+"90.BK0464": {
+"name": "石油石化",
+"kind": "industry"
+},
+"90.BK1455": {
+"name": "家电零部件Ⅲ",
+"kind": "industry"
+},
+"90.BK1242": {
+"name": "家电零部件Ⅱ",
+"kind": "industry"
+},
+"90.BK1531": {
+"name": "商用载客车",
+"kind": "industry"
+},
+"90.BK1625": {
+"name": "钨",
+"kind": "industry"
+},
+"90.BK1507": {
+"name": "宠物食品",
+"kind": "industry"
+},
+"90.BK1388": {
+"name": "大气治理",
+"kind": "industry"
+},
+"90.BK1405": {
+"name": "其他专用设备",
+"kind": "industry"
+},
+"90.BK0800": {
+"name": "人工智能",
+"kind": "page"
+},
+"90.BK0459": {
+"name": "元件",
+"kind": "page"
+},
+"90.BK1283": {
+"name": "银行",
+"kind": "page"
+},
+"90.BK1134": {
+"name": "算力概念",
+"kind": "page"
+},
+"90.BK0815": {
+"name": "昨日涨停",
+"kind": "page"
+},
+"90.BK1161": {
+"name": "英伟达概念",
+"kind": "page"
+},
+"90.BK0499": {
+"name": "AH股",
+"kind": "page"
+},
+"90.BK1036": {
+"name": "半导体",
+"kind": "page"
+},
+"90.BK0475": {
+"name": "银行Ⅱ",
+"kind": "page"
+},
+"90.BK0697": {
+"name": "IPO受益",
+"kind": "page"
+},
+"90.BK0922": {
+"name": "数据中心",
+"kind": "page"
+},
+"90.BK0150": {
+"name": "北京板块",
+"kind": "page"
+},
+"90.BK0816": {
+"name": "昨日连板",
+"kind": "page"
+},
+"90.BK0704": {
+"name": "无人机",
+"kind": "page"
+},
+"90.BK0448": {
+"name": "通信设备",
+"kind": "page"
+},
+"90.BK0493": {
+"name": "新能源",
+"kind": "page"
+},
+"90.BK0854": {
+"name": "华为概念",
+"kind": "page"
+},
+"90.BK1201": {
+"name": "电子",
+"kind": "page"
+},
+"90.BK0689": {
+"name": "阿里概念",
+"kind": "page"
+},
+"90.BK1184": {
+"name": "人形机器人",
+"kind": "page"
+},
+"90.BK0644": {
+"name": "特斯拉概念",
+"kind": "page"
+},
+"90.BK0480": {
+"name": "航天航空",
+"kind": "page"
+},
+"90.BK1028": {
+"name": "燃气Ⅱ",
+"kind": "page"
+},
+"90.BK0666": {
+"name": "苹果概念",
+"kind": "page"
+},
+"90.BK1029": {
+"name": "汽车整车",
+"kind": "page"
+},
+"90.BK0577": {
+"name": "核能核电",
+"kind": "page"
+},
+"90.BK0877": {
+"name": "PCB",
+"kind": "page"
+},
+"90.BK0547": {
+"name": "黄金概念",
+"kind": "page"
+},
+"90.BK0579": {
+"name": "云计算",
+"kind": "page"
+},
+"90.BK0882": {
+"name": "猪肉概念",
+"kind": "page"
+},
+"90.BK0802": {
+"name": "智能驾驶",
+"kind": "page"
+},
+"90.BK0847": {
+"name": "影视概念",
+"kind": "page"
+},
+"90.BK0655": {
+"name": "网络安全",
+"kind": "page"
+},
+"90.BK1136": {
+"name": "光通信模块",
+"kind": "page"
+},
+"90.BK0868": {
+"name": "GDR",
+"kind": "page"
+},
+"90.BK1138": {
+"name": "液冷服务器",
+"kind": "page"
+},
+"90.BK1137": {
+"name": "存储芯片",
+"kind": "page"
+},
+"90.BK0830": {
+"name": "区块链",
+"kind": "page"
+},
+"90.BK0668": {
+"name": "医疗器械概念",
+"kind": "page"
+},
+"90.BK0574": {
+"name": "锂电池概念",
+"kind": "page"
+},
+"90.BK1326": {
+"name": "半导体设备",
+"kind": "page"
+},
+"90.BK0900": {
+"name": "新能源车",
+"kind": "page"
+},
+"90.BK0989": {
+"name": "储能概念",
+"kind": "page"
+},
+"90.BK0963": {
+"name": "商业航天",
+"kind": "page"
+},
+"90.BK0890": {
+"name": "MLCC",
+"kind": "page"
+},
+"90.BK1629": {
+"name": "AI应用",
+"kind": "page"
+},
+"90.BK0425": {
+"name": "工程建设",
+"kind": "page"
+},
+"90.BK1127": {
+"name": "AI芯片",
+"kind": "page"
+},
+"90.BK0506": {
+"name": "创投",
+"kind": "page"
+},
+"90.BK0154": {
+"name": "广西板块",
+"kind": "page"
+},
+"90.BK0485": {
+"name": "旅游酒店",
+"kind": "page"
+},
+"90.BK0477": {
+"name": "酿酒概念",
+"kind": "page"
+},
+"90.BK0870": {
+"name": "单抗概念",
+"kind": "page"
+},
+"90.BK0523": {
+"name": "新材料",
+"kind": "page"
+},
+"90.BK0546": {
+"name": "玻璃玻纤",
+"kind": "page"
+},
+"90.BK0567": {
+"name": "股权激励",
+"kind": "page"
+},
+"90.BK0528": {
+"name": "转债标的",
+"kind": "page"
+},
+"90.BK1126": {
+"name": "ChatGPT概念",
+"kind": "page"
+},
+"90.BK0839": {
+"name": "知识产权",
+"kind": "page"
+},
+"90.BK1152": {
+"name": "高带宽内存",
+"kind": "page"
+},
+"90.BK0968": {
+"name": "固态电池",
+"kind": "page"
+},
+"90.BK0638": {
+"name": "创业成份",
+"kind": "page"
+},
+"90.BK0588": {
+"name": "光伏概念",
+"kind": "page"
+},
+"90.BK0505": {
+"name": "中字头",
+"kind": "page"
+},
+"90.BK0891": {
+"name": "国产芯片",
+"kind": "page"
+},
+"90.BK0710": {
+"name": "量子科技",
+"kind": "page"
+},
+"90.BK0157": {
+"name": "湖北板块",
+"kind": "page"
+},
+"90.BK0953": {
+"name": "鸿蒙概念",
+"kind": "page"
+},
+"90.BK1024": {
+"name": "绿色电力",
+"kind": "page"
+},
+"90.BK1675": {
+"name": "历史新高",
+"kind": "page"
+},
+"90.BK0429": {
+"name": "交运设备",
+"kind": "page"
+},
+"90.BK0545": {
+"name": "通用设备",
+"kind": "page"
+},
+"90.BK1151": {
+"name": "短剧互动游戏",
+"kind": "page"
+},
+"90.BK0809": {
+"name": "AI智能体",
+"kind": "page"
+},
+"90.BK0175": {
+"name": "内蒙古",
+"kind": "page"
+},
+"90.BK0821": {
+"name": "MSCI中国",
+"kind": "page"
+},
+"90.BK1169": {
+"name": "Kimi概念",
+"kind": "page"
+},
+"90.BK0447": {
+"name": "互联网服务",
+"kind": "page"
+},
+"90.BK0742": {
+"name": "创业板综",
+"kind": "page"
+},
+"90.BK0923": {
+"name": "抖音概念(字节概念)",
+"kind": "page"
+},
+"90.BK1086": {
+"name": "粮食概念",
+"kind": "page"
+},
+"90.BK0578": {
+"name": "稀土永磁",
+"kind": "page"
+},
+"90.BK0597": {
+"name": "水利建设",
+"kind": "page"
+},
+"90.BK1178": {
+"name": "AI眼镜",
+"kind": "page"
+},
+"90.BK0158": {
+"name": "湖南板块",
+"kind": "page"
+},
+"90.BK1163": {
+"name": "可控核聚变",
+"kind": "page"
+},
+"90.BK1155": {
+"name": "小米汽车",
+"kind": "page"
+},
+"90.BK0615": {
+"name": "中药概念",
+"kind": "page"
+},
+"90.BK0458": {
+"name": "仪器仪表",
+"kind": "page"
+},
+"90.BK0990": {
+"name": "快递概念",
+"kind": "page"
+},
+"90.BK0548": {
+"name": "生物疫苗",
+"kind": "page"
+},
+"90.BK1335": {
+"name": "面板",
+"kind": "page"
+},
+"90.BK0653": {
+"name": "养老概念",
+"kind": "page"
+},
+"90.BK0490": {
+"name": "军工",
+"kind": "page"
+},
+"90.BK0665": {
+"name": "电商概念",
+"kind": "page"
+},
+"90.BK1170": {
+"name": "AI制药（医疗）",
+"kind": "page"
+},
+"90.BK0594": {
+"name": "长江三角",
+"kind": "page"
+},
+"90.BK1166": {
+"name": "低空经济",
+"kind": "page"
+},
+"90.BK0730": {
+"name": "农药兽药",
+"kind": "page"
+},
+"90.BK1128": {
+"name": "CPO概念",
+"kind": "page"
+},
+"90.BK1189": {
+"name": "腾讯云",
+"kind": "page"
+},
+"90.BK0840": {
+"name": "OLED",
+"kind": "page"
+},
+"90.BK1175": {
+"name": "玻璃基板",
+"kind": "page"
+},
+"90.BK0843": {
+"name": "天然气",
+"kind": "page"
+},
+"90.BK0921": {
+"name": "卫星互联网",
+"kind": "page"
+},
+"90.BK1325": {
+"name": "半导体材料",
+"kind": "page"
+},
+"90.BK1032": {
+"name": "风电设备",
+"kind": "page"
+},
+"90.BK0174": {
+"name": "西藏板块",
+"kind": "page"
+}
+}
