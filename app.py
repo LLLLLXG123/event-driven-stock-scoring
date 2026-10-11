@@ -10,7 +10,8 @@ from securities.live_news import build_news_html, latest_news
 from securities.scoring import apply_timeliness, half_life_map, load_knowledge_base
 from securities.scroll import NOOP_HTML, build_scroll_into_view_html
 from securities.views import (DEFAULT_TIERS, TIER_ORDER, base_score, direction_info, filter_events,
-                              materiality_tier, overview_stats, paginate_events, tier_counts)
+                              materiality_tier, novelty_label, overview_stats, paginate_events,
+                              tier_counts)
 
 st.set_page_config(page_title="事件驱动选股", layout="wide")
 
@@ -65,6 +66,43 @@ def _tier_thresholds() -> dict:
 TIERS = _tier_thresholds()
 # 档位在列表中的写法：重大用主色加粗，其余纯文本（克制，不加色块/emoji）
 TIER_MARKUP = {"重大": ":blue[**重大**]", "值得关注": "值得关注", "一般": "一般"}
+
+
+@st.cache_resource
+def get_novelty_weight():
+    """新颖度用的冻结 IDF（validation/novelty_idf.json，§17），每进程读一次。缺文件返回 None。"""
+    import json
+    try:
+        with open("validation/novelty_idf.json", encoding="utf-8") as f:
+            frozen = json.load(f)
+    except OSError:
+        return None
+    idf, unseen = frozen["idf"], frozen["unseen"]
+    return lambda b: idf.get(b, unseen)
+
+
+def novelty_caption(event) -> str:
+    """详情"新颖度"一行：首发 / 跟进报道（附最相似前文）。按事件缓存在会话里，入库流程不受影响。"""
+    cache = st.session_state.setdefault("novelty_cache", {})
+    if event.id in cache:
+        return cache[event.id]
+    w = get_novelty_weight()
+    if w is None:
+        return ""
+    from securities.novelty import nearest_prior
+    nov, near = nearest_prior(event.title, event.content, event.publish_time,
+                              ((e.title, e.content, e.publish_time, e) for e in events
+                               if e.id != event.id), w)
+    label = novelty_label(nov)
+    if label is None:
+        text = ""
+    elif label == "首发" or near is None:
+        text = f"新颖度：首发（{nov:.2f}，此前 5 天无高度相似报道）"
+    else:
+        text = (f"新颖度：跟进报道（{nov:.2f}）· 相似前文 {str(near.publish_time)[5:16]}"
+                f"《{near.title[:40]}》")
+    cache[event.id] = text
+    return text
 
 
 @st.cache_resource
@@ -231,6 +269,9 @@ def render_detail(event, container):
                     f"时效：重要性 {t['base']:.1f} × 新鲜度 {t['freshness']:.2f}"
                     f"（{age_txt}，半衰期 {int(t['half_life_days'])} 天）"
                     f"= 排序分 {event.score:.1f}")
+        nov_text = novelty_caption(event)
+        if nov_text:
+            st.caption(nov_text)
         with st.expander("新闻原文", expanded=False):
             st.write(event.content)
 
@@ -294,6 +335,8 @@ with st.popover("说明"):
         "- **显著性档位**：重大（约前 1%）/ 值得关注（约前 10%）/ 一般。由主体层级、动作强度、"
         "事件类型、影响范围四个维度的知识库规则打分后分档（词库见 `config/knowledge_base.yaml`）；"
         "展开详情可见重要性原分与命中依据。\n"
+        "- **新颖度**：与此前 5 天新闻的文本重合程度，分「首发」与「跟进报道」，"
+        "帮助识别重复消息；仅供阅读参考，不影响档位。\n"
         "- **怎么理解档位**：已知群组检验通过；市场检验显示中低分段的分差与股价反应无关，"
         "只有最顶端事件伴随更大反应的迹象（待新数据复制）。所以请把档位当作"
         "「值不值得先看」的筛选，而不是对涨跌幅度的预测。\n"

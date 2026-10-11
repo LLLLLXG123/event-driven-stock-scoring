@@ -130,6 +130,33 @@ def batch_novelty(items: Sequence[Tuple[int, str, Set[str]]], idf: Dict[str, flo
     return out
 
 
+def nearest_prior(title: Optional[str], content: Optional[str], publish_time: str,
+                  candidates: Iterable[Tuple[Optional[str], Optional[str], str, object]],
+                  w: Callable[[str], float],
+                  window_days: int = WINDOW_DAYS) -> Tuple[Optional[float], object]:
+    """单条事件的新颖度及最相似前文（界面详情用，口径同 novelty_reference）。
+
+    candidates = [(标题, 正文, 发布时间, payload)]，函数自行筛出 [t − window_days, t) 内的。
+    返回 (新颖度, 最相似前文的 payload)；无前文 → (1.0, None)；本条时间无法解析 → (None, None)。
+    """
+    t = _parse(publish_time)
+    if t is None:
+        return None, None
+    lo = t - timedelta(days=window_days)
+    target = bigram_set(title, content)
+    best_sim, best = -1.0, None
+    for ct, cc, cpt, payload in candidates:
+        tc = _parse(cpt)
+        if tc is None or not lo <= tc < t:
+            continue
+        sim = _cos(target, bigram_set(ct, cc), w)
+        if sim > best_sim:
+            best_sim, best = sim, payload
+    if best is None or not target:
+        return 1.0, None
+    return 1.0 - max(0.0, best_sim), best
+
+
 def expectation_markers(text: Optional[str]) -> Set[str]:
     """文本里出现的预期类标记（描述统计用）。"""
     t = text or ""

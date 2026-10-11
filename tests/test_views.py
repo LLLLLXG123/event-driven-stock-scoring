@@ -221,3 +221,12 @@ def test_filter_by_tiers_uses_base_score():
 def test_tier_counts_ordered():
     evs = [make_event(id=i, score=s) for i, s in enumerate([7.0, 4.0, 4.5, 1.0])]
     assert tier_counts(evs, TH) == {"重大": 1, "值得关注": 2, "一般": 1}
+
+
+from securities.views import novelty_label
+
+
+def test_novelty_label_threshold():
+    assert novelty_label(0.49) == "跟进报道"
+    assert novelty_label(0.5) == "首发"
+    assert novelty_label(None) is None

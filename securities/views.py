@@ -22,6 +22,17 @@ TIER_ORDER = ["重大", "值得关注", "一般"]
 DEFAULT_TIERS = {"major": 6.05, "notable": 3.50}
 
 
+# 新颖度低于此值判为"跟进报道"（与修订稿 §18 的描述统计口径一致）；只作阅读参考，不影响档位
+FOLLOWUP_THRESHOLD = 0.5
+
+
+def novelty_label(novelty: Optional[float]) -> Optional[str]:
+    """新颖度 → "首发" / "跟进报道"；未知 → None。"""
+    if novelty is None:
+        return None
+    return "跟进报道" if novelty < FOLLOWUP_THRESHOLD else "首发"
+
+
 def base_score(e: NewsEvent) -> float:
     """重要性原分：有时效拆解时取 _timeliness.base（时效只影响排序，不影响档位）。"""
     t = (e.score_detail or {}).get("_timeliness") or {}

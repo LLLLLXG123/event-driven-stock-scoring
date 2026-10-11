@@ -90,3 +90,30 @@ def test_expectation_markers():
     assert expectation_markers("降息如期落地") == {"符合预期"}
     assert expectation_markers("发布征求意见稿") == {"征求意见"}
     assert expectation_markers("某公司公告") == set()
+
+
+from securities.novelty import nearest_prior
+
+
+def test_nearest_prior_returns_novelty_and_most_similar_payload():
+    """详情展示用：返回 (新颖度, 最相似前文的 payload)；口径与参照定义一致。"""
+    cands = [
+        ("国常会部署增量政策稳楼市", "", "2026-07-01 09:00:00", "A"),
+        ("某公司发布三季报", "", "2026-07-02 08:00:00", "B"),
+        ("国常会部署增量政策稳楼市", "", "2026-06-20 09:00:00", "OLD"),   # 超出 5 天
+        ("国常会部署增量政策稳楼市", "", "2026-07-02 10:00:00", "LATER"), # 晚于本条
+    ]
+    idf, unseen = build_idf([bigram_set(t, c) for t, c, _, _ in cands])
+    w = lambda b: idf.get(b, unseen)
+    nov, nearest = nearest_prior("多部门落实国常会增量政策稳楼市", "", "2026-07-02 09:00:00",
+                                 cands, w)
+    ref = novelty_reference(bigram_set("多部门落实国常会增量政策稳楼市", ""),
+                            [bigram_set(cands[0][0], ""), bigram_set(cands[1][0], "")], w)
+    assert nov == pytest.approx(ref) and nov < 0.6
+    assert nearest == "A"
+
+
+def test_nearest_prior_no_candidates_or_bad_time():
+    w = lambda b: 1.0
+    assert nearest_prior("国常会", "", "2026-07-02 09:00:00", [], w) == (1.0, None)
+    assert nearest_prior("国常会", "", "坏时间", [("国常会", "", "2026-07-01 09:00:00", "A")], w) == (None, None)
