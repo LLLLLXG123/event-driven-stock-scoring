@@ -1,7 +1,8 @@
 """M2（V1 事件研究）：权重分数 vs 事件后行业板块市场反应的单调性检验。
 
 用法：
-    python3 scripts/m2_event_study.py fetch    # 拉取板块/指数行情到 validation/m2_cache/
+    python3 scripts/m2_event_study.py fetch    # 拉取板块/指数行情到 validation/m2_cache/（已缓存跳过）
+    python3 scripts/m2_event_study.py fetch --refresh  # 重拉沪深300与全部 ETF 到最新（M2′ 用）
     python3 scripts/m2_event_study.py compute  # 用缓存行情计算 AR/CAR 并出统计与图
 
 方法要点（见 docs/plans/2026-07-10-M2-事件研究-实现计划.md）：
@@ -25,7 +26,7 @@ CACHE = ROOT / "validation" / "m2_cache"
 OBS_CSV = ROOT / "validation" / "m2_observations.csv"
 PNG = ROOT / "validation" / "m2_monotonicity.png"
 
-START_DATE = "20260501"  # 留足前 20 交易日估计异常成交基线
+START_DATE = "20260301"  # 留足 M2′ 的 [-60,-11] 波动估计窗与 20 日成交基线
 
 # 行业词典：东财板块名 -> (标题关键词正则, 板块类型 industry/concept)
 LEXICON: dict[str, tuple[str, str]] = {
@@ -198,22 +199,24 @@ def _tx_kline_csv(code: str, out_path: Path) -> tuple[int, str]:
     raise RuntimeError(f"腾讯接口不可用: {last}")
 
 
-def fetch() -> None:
+def fetch(refresh: bool = False) -> None:
+    """refresh=True：覆盖重拉沪深300与 BOARD_ETF 全部 ETF（不再只拉库内事件命中的板块）。"""
     CACHE.mkdir(parents=True, exist_ok=True)
 
     idx_path = CACHE / "index_000300.csv"
-    if not idx_path.exists():
+    if refresh or not idx_path.exists():
         n, name = _tx_kline_csv("sh000300", idx_path)
         print(f"沪深300({name}): {n} 天")
 
-    needed_boards = sorted({b for _, title, _, _ in _load_events() for b in match_boards(title)})
+    needed_boards = (sorted(BOARD_ETF) if refresh else
+                     sorted({b for _, title, _, _ in _load_events() for b in match_boards(title)}))
     no_proxy = [b for b in needed_boards if b not in BOARD_ETF]
     codes = sorted({BOARD_ETF[b] for b in needed_boards if b in BOARD_ETF})
     print(f"词典命中板块 {len(needed_boards)} 个，其中无ETF代理跳过: {no_proxy}")
     print(f"需拉取ETF: {len(codes)} 只")
     for code in codes:
         out = CACHE / f"etf_{code}.csv"
-        if out.exists():
+        if out.exists() and not refresh:
             print(f"  {code}: 已缓存，跳过")
             continue
         try:
@@ -336,7 +339,7 @@ def compute() -> None:
 if __name__ == "__main__":
     cmd = sys.argv[1] if len(sys.argv) > 1 else ""
     if cmd == "fetch":
-        fetch()
+        fetch(refresh="--refresh" in sys.argv)
     elif cmd == "compute":
         compute()
     else:

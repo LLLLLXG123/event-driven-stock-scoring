@@ -141,3 +141,31 @@ def test_config_thresholds_loaded():
     assert th["sim_threshold"] == 0.75
     assert th["dedup_window_days"] == 3
     assert th["direction_strong"] == 2
+
+
+from securities.pipeline import ingest_events_by_day
+
+
+def _ev_at(title, pt, source="东方财富"):
+    return NewsEvent(title=title, content="", source=source, url="u-" + title,
+                     publish_time=pt, fetched_at="2026-10-11T10:00:00")
+
+
+def test_ingest_events_by_day_dedups_within_same_day_only(tmp_path):
+    """回填入库：按发布日分批，同日与库内事件查重、合并源名；跨日同题不误合。"""
+    db = Storage(str(tmp_path / "t.db"))
+    db.init_db()
+    db.save_events([_ev_at("央行宣布降准0.5个百分点", "2026-07-08 09:00:00", source="新浪财经")])
+    batch = [
+        _ev_at("央行宣布降准0.5个百分点", "2026-07-08 09:05:00"),   # 与库内同日重复 → 合并源名
+        _ev_at("涨停潮来袭", "2026-07-08 10:00:00"),
+        _ev_at("涨停潮来袭!", "2026-07-08 10:01:00"),               # 批内同日重复
+        _ev_at("天气晴朗", "2026-07-09 10:00:00"),
+    ]
+    n = ingest_events_by_day(batch, db, {"thresholds": {}}, KB)
+    titles = sorted(e.title for e in db.get_events())
+    assert titles == ["天气晴朗", "央行宣布降准0.5个百分点", "涨停潮来袭"]
+    assert n == 2
+    src = {e.title: e.source for e in db.get_events()}
+    assert src["央行宣布降准0.5个百分点"] == "新浪财经/东方财富"
+    assert all(e.score_detail is not None or e.score == 0 for e in db.get_events())

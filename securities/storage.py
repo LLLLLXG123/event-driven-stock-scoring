@@ -58,6 +58,7 @@ class Storage:
                 )
             """)
             self._ensure_column(c, "events", "score_detail", "TEXT")
+            self._ensure_column(c, "events", "related_codes", "TEXT")
             self._ensure_column(c, "analyses", "short_term_reason", "TEXT")
             self._ensure_column(c, "analyses", "long_term_reason", "TEXT")
 
@@ -74,11 +75,13 @@ class Storage:
             for e in events:
                 c.execute("""
                     INSERT OR IGNORE INTO events
-                    (title, content, source, url, publish_time, fetched_at, score, score_detail)
-                    VALUES (?,?,?,?,?,?,?,?)
+                    (title, content, source, url, publish_time, fetched_at, score, score_detail,
+                     related_codes)
+                    VALUES (?,?,?,?,?,?,?,?,?)
                 """, (e.title, e.content, e.source, e.url,
                       e.publish_time, e.fetched_at, e.score,
-                      json.dumps(e.score_detail, ensure_ascii=False) if e.score_detail else None))
+                      json.dumps(e.score_detail, ensure_ascii=False) if e.score_detail else None,
+                      json.dumps(e.related_codes) if e.related_codes else None))
 
     def get_events(self, limit: Optional[int] = None) -> List[NewsEvent]:
         """默认拉全量（limit=None）：时效重排/筛选需看到所有事件，UI 性能由渲染层分页保证。
@@ -156,6 +159,15 @@ class Storage:
             ).fetchall()
         return [self._row_to_event(r) for r in rows]
 
+    def get_events_on_date(self, day: str) -> List[NewsEvent]:
+        """取发布日为 day（YYYY-MM-DD）的事件。回填历史时按日查重用：同日才可能判重，
+        不必像 get_recent_events 那样拿近 N 天全量去做 O(n²) 比对。"""
+        with self._conn() as c:
+            rows = c.execute(
+                "SELECT * FROM events WHERE substr(publish_time, 1, 10) = ? ORDER BY id", (day,)
+            ).fetchall()
+        return [self._row_to_event(r) for r in rows]
+
     def update_event_source(self, event_id: int, source: str):
         """跨源判重后补写合并源名（如 "东方财富/财联社"）。"""
         with self._conn() as c:
@@ -164,9 +176,11 @@ class Storage:
     @staticmethod
     def _row_to_event(r) -> NewsEvent:
         detail = r["score_detail"] if "score_detail" in r.keys() else None
+        codes = r["related_codes"] if "related_codes" in r.keys() else None
         return NewsEvent(
             id=r["id"], title=r["title"], content=r["content"],
             source=r["source"], url=r["url"], publish_time=r["publish_time"],
             fetched_at=r["fetched_at"], score=r["score"],
             score_detail=json.loads(detail) if detail else None,
+            related_codes=json.loads(codes) if codes else None,
         )

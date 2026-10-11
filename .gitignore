@@ -6,3 +6,5 @@ __pycache__/
 .idea/
 .vscode/
 .superpowers/
+em_backfill_cache.*
+*.db.bak-*

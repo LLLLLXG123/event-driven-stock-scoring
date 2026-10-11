@@ -24,6 +24,29 @@ def ingest_events(raw_events: List[NewsEvent], db: Storage,
     db.save_events(fresh)
 
 
+def ingest_events_by_day(raw_events: List[NewsEvent], db: Storage,
+                         config: Dict[str, Any], kb: Dict[str, Any]) -> int:
+    """回填历史用的入库：打分后**按发布日分批**，每批只与库内同日事件查重，返回新入库条数。
+
+    判重规则与 ingest_events 相同（同日相似度 / 归一化标题相等），但 ingest_events 拿
+    "近 N 天 fetched_at" 的全量作比对对象，回填数万条时会退化成 O(n²) 全库比对；
+    跨日事件除标题完全相同外本就不会判重，按日分批不改变结果语义。
+    """
+    sim = float(((config or {}).get("thresholds") or {}).get("sim_threshold", 0.75))
+    by_day: Dict[str, List[NewsEvent]] = {}
+    for e in rank_events(raw_events, kb):
+        by_day.setdefault(str(e.publish_time or "")[:10], []).append(e)
+    saved = 0
+    for day in sorted(by_day):
+        fresh, source_updates = dedup_events(
+            by_day[day], db.get_events_on_date(day), sim_threshold=sim)
+        for event_id, merged in source_updates:
+            db.update_event_source(event_id, merged)
+        db.save_events(fresh)
+        saved += len(fresh)
+    return saved
+
+
 def analyze_top_n(db: Storage, llm, config: Dict[str, Any]) -> None:
     """对榜单 Top N 中尚未解析的调 LLM 解析。命令行预解析用；app 已改按需。"""
     stored = db.get_events()

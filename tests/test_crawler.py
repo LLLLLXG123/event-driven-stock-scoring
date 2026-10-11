@@ -77,3 +77,27 @@ def test_fetch_all_enabled_none_抓全部(monkeypatch):
                          lambda: (calls.append(1), [])[1]])
     crawler.fetch_all()                          # enabled=None 时走 _FETCHERS
     assert len(calls) == 2
+
+
+def test_em_items_to_events_keeps_stock_list():
+    """东财快讯直连：字段映射与 akshare 一致，并保留 stockList。"""
+    items = [
+        {"title": "茅台发布公告", "summary": "摘要", "showTime": "2026-07-08 09:00:00",
+         "code": "202607081234", "stockList": ["1.600519"]},
+        {"title": "", "summary": "无标题丢弃", "showTime": "t", "code": "x", "stockList": []},
+        {"title": "无关联股票", "summary": "s", "showTime": "2026-07-08 10:00:00",
+         "code": "202607085678", "stockList": []},
+    ]
+    events = crawler.em_items_to_events(items, now="2026-10-11T10:00:00")
+    assert len(events) == 2
+    e = events[0]
+    assert (e.title, e.content, e.source, e.publish_time, e.fetched_at) == (
+        "茅台发布公告", "摘要", "东方财富", "2026-07-08 09:00:00", "2026-10-11T10:00:00")
+    assert e.url == "https://finance.eastmoney.com/a/202607081234.html"
+    assert e.related_codes == ["1.600519"]
+    assert events[1].related_codes is None   # 空列表归一为 None
+
+
+def test_em_cursor_for_time():
+    """东财游标 ≈ Unix 秒 × 10^6（北京时间），可直接跳到任意时刻。"""
+    assert crawler.em_cursor_for("2026-07-08 09:00:00") == 1783472400 * 10**6

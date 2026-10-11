@@ -13,6 +13,9 @@ class NewsEvent:
     score: float = 0.0
     score_detail: Optional[Dict[str, Any]] = None   # 评分证据链，见设计文档 §5
     id: Optional[int] = None
+    # 发布方标注的关联证券/板块代码（东财 stockList，如 "1.600519"、"90.BK0481"）；
+    # 与标题词典相互独立的映射来源，见理论修订稿 R3 / D2。无则 None。
+    related_codes: Optional[List[str]] = None
 
 
 @dataclass

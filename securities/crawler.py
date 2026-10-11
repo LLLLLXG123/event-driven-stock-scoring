@@ -1,5 +1,5 @@
 import logging
-from datetime import datetime
+from datetime import datetime, timedelta, timezone
 from typing import List, Dict, Any, Optional
 
 from securities.models import NewsEvent
@@ -43,16 +43,61 @@ def normalize_news(raw: List[Dict[str, Any]], source: str,
     return events
 
 
-def fetch_eastmoney() -> List[NewsEvent]:
-    """抓东方财富全球财经快讯。跑时才碰网络，单测不调用本函数。
+# ── 东方财富 7×24 快讯：直连接口（与 akshare.stock_info_global_em 同一接口），
+#    以便保留发布方标注的关联证券/板块代码 stockList，并支持按游标回溯历史（回填用）。
+EM_FASTNEWS_URL = "https://np-weblist.eastmoney.com/comm/web/getFastNewsList"
+_CST = timezone(timedelta(hours=8))
 
-    注意：akshare 接口名/列名可能随版本变化。若 stock_info_global_em 不可用，
-    可改用 ak.stock_info_cjzc_em（财经早餐）等，归一化逻辑复用 normalize_news。
-    """
-    import akshare as ak
-    df = ak.stock_info_global_em()
-    raw = df.to_dict("records")
-    return normalize_news(raw, source="东方财富")
+
+def em_cursor_for(dt: str) -> int:
+    """北京时间 "YYYY-MM-DD HH:MM:SS" → 东财翻页游标（≈ Unix 秒 × 10^6）。
+    以此作 sortEnd 可直接返回该时刻之前的快讯。"""
+    t = datetime.strptime(dt, "%Y-%m-%d %H:%M:%S").replace(tzinfo=_CST)
+    return int(t.timestamp()) * 10**6
+
+
+def em_fetch_page(sort_end: str = "", page_size: int = 200, session=None):
+    """取一页快讯，返回 (条目列表, 下一页游标)。sort_end 为空取最新一页。跑时才碰网络。"""
+    import time as _time
+    import requests
+    sess = session or requests.Session()
+    r = sess.get(EM_FASTNEWS_URL, timeout=15, params={
+        "client": "web", "biz": "web_724", "fastColumn": "102",
+        "sortEnd": str(sort_end), "pageSize": str(page_size),
+        "req_trace": str(int(_time.time() * 1000)),
+    })
+    r.raise_for_status()
+    data = r.json().get("data") or {}
+    return data.get("fastNewsList") or [], data.get("sortEnd")
+
+
+def em_items_to_events(items: List[Dict[str, Any]], now: Optional[str] = None) -> List[NewsEvent]:
+    """东财快讯条目 → NewsEvent。字段映射与 akshare 版一致（标题/摘要/发布时间/文章链接），
+    另存 stockList 为 related_codes（空列表归一为 None）。无标题的丢弃。"""
+    if now is None:
+        now = datetime.now().isoformat(timespec="seconds")
+    events: List[NewsEvent] = []
+    for it in items:
+        title = str(it.get("title") or "").strip()
+        if not title:
+            continue
+        codes = [str(c) for c in (it.get("stockList") or []) if c]
+        events.append(NewsEvent(
+            title=title,
+            content=str(it.get("summary") or "").strip(),
+            source="东方财富",
+            url=f"https://finance.eastmoney.com/a/{it.get('code')}.html",
+            publish_time=str(it.get("showTime") or "").strip(),
+            fetched_at=now,
+            related_codes=codes or None,
+        ))
+    return events
+
+
+def fetch_eastmoney() -> List[NewsEvent]:
+    """抓东方财富全球财经快讯最新一页（200 条）。跑时才碰网络，单测不调用本函数。"""
+    items, _ = em_fetch_page()
+    return em_items_to_events(items)
 
 
 def _merge_date_time_cols(raw: List[Dict[str, Any]],

@@ -219,3 +219,26 @@ def test_init_db_creates_score_index(tmp_path):
     with db._conn() as c:
         names = [r[1] for r in c.execute("PRAGMA index_list('events')").fetchall()]
     assert "idx_events_score_pub" in names
+
+
+def test_related_codes_roundtrip(tmp_path):
+    """东财快讯的发布方关联股票代码入库可读回（理论修订稿 R3：个股层映射）。"""
+    db = Storage(str(tmp_path / "t.db"))
+    db.init_db()
+    e = make_event("A")
+    e.related_codes = ["1.600519", "0.000858"]
+    db.save_events([e, make_event("B")])
+    got = {x.title: x for x in db.get_events()}
+    assert got["A"].related_codes == ["1.600519", "0.000858"]
+    assert got["B"].related_codes is None
+
+
+def test_get_events_on_date(tmp_path):
+    """按发布日取事件，供回填时同日查重（避免对全库做 O(n²) 比对）。"""
+    db = Storage(str(tmp_path / "t.db"))
+    db.init_db()
+    a, b = make_event("A"), make_event("B")
+    a.publish_time, b.publish_time = "2026-07-08 09:00:00", "2026-07-09 09:00:00"
+    db.save_events([a, b])
+    assert [e.title for e in db.get_events_on_date("2026-07-08")] == ["A"]
+    assert db.get_events_on_date("2026-07-10") == []
