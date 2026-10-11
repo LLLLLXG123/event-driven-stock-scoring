@@ -8,3 +8,4 @@ __pycache__/
 .superpowers/
 em_backfill_cache.*
 *.db.bak-*
+logs/

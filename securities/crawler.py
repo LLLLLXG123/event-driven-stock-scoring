@@ -94,6 +94,29 @@ def em_items_to_events(items: List[Dict[str, Any]], now: Optional[str] = None) -
     return events
 
 
+def em_collect_since(since: str, fetch_page, pace: float = 1.5,
+                     max_pages: int = 400) -> List[Dict[str, Any]]:
+    """从最新一页按游标往回翻，直到本页最早一条不晚于 since，返回晚于 since 的条目。
+
+    fetch_page(cursor) -> (条目列表, 下一页游标)，可注入假对象便于单测。用于每日增量补抓：
+    电脑某几天没开机也能一次补齐空窗。异常不在此重试，向上抛给调用方（不重试风暴）。
+    """
+    import time as _time
+    out: List[Dict[str, Any]] = []
+    cursor = ""
+    for _ in range(max_pages):
+        items, nxt = fetch_page(cursor)
+        if not items:
+            break
+        out.extend(it for it in items if str(it.get("showTime")) > since)
+        if min(str(it.get("showTime")) for it in items) <= since or not nxt:
+            break
+        cursor = nxt
+        if pace:
+            _time.sleep(pace)
+    return out
+
+
 def fetch_eastmoney() -> List[NewsEvent]:
     """抓东方财富全球财经快讯最新一页（200 条）。跑时才碰网络，单测不调用本函数。"""
     items, _ = em_fetch_page()

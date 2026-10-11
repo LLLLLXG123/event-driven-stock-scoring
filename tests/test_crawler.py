@@ -101,3 +101,27 @@ def test_em_items_to_events_keeps_stock_list():
 def test_em_cursor_for_time():
     """东财游标 ≈ Unix 秒 × 10^6（北京时间），可直接跳到任意时刻。"""
     assert crawler.em_cursor_for("2026-07-08 09:00:00") == 1783472400 * 10**6
+
+
+def test_em_collect_since_pages_until_reaching_since():
+    """按游标往回翻，直到本页最早一条不晚于 since；只返回晚于 since 的条目。"""
+    pages = {
+        "": ([{"showTime": "2026-10-12 10:00:00", "code": "a"},
+              {"showTime": "2026-10-12 09:00:00", "code": "b"}], "c1"),
+        "c1": ([{"showTime": "2026-10-11 23:00:00", "code": "c"},
+                {"showTime": "2026-10-11 08:00:00", "code": "d"}], "c2"),
+    }
+    calls = []
+
+    def fake_page(cursor):
+        calls.append(cursor)
+        return pages[cursor]
+
+    items = crawler.em_collect_since("2026-10-11 20:00:00", fake_page, pace=0)
+    assert [x["code"] for x in items] == ["a", "b", "c"]
+    assert calls == ["", "c1"]          # 第二页已越过 since，不再翻第三页
+
+
+def test_em_collect_since_stops_on_empty_page():
+    items = crawler.em_collect_since("2026-01-01 00:00:00", lambda c: ([], None), pace=0)
+    assert items == []
