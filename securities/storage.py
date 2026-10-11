@@ -60,6 +60,8 @@ class Storage:
             self._ensure_column(c, "events", "score_detail", "TEXT")
             self._ensure_column(c, "events", "related_codes", "TEXT")
             self._ensure_column(c, "events", "novelty", "REAL")
+            self._ensure_column(c, "events", "score_v3", "REAL")
+            self._ensure_column(c, "events", "score_detail_v3", "TEXT")
             self._ensure_column(c, "analyses", "short_term_reason", "TEXT")
             self._ensure_column(c, "analyses", "long_term_reason", "TEXT")
 
@@ -173,6 +175,13 @@ class Storage:
         """批量回写新颖度 [(event_id, novelty)]（§17 离线计算；不触碰 score）。"""
         with self._conn() as c:
             c.executemany("UPDATE events SET novelty=? WHERE id=?", [(v, i) for i, v in pairs])
+
+    def update_score_v3(self, rows):
+        """批量回写评分 v3 [(event_id, 分数, 证据链)]（§19 离线计算；不触碰 v2 的 score）。"""
+        with self._conn() as c:
+            c.executemany(
+                "UPDATE events SET score_v3=?, score_detail_v3=? WHERE id=?",
+                [(s, json.dumps(d, ensure_ascii=False) if d else None, i) for i, s, d in rows])
 
     def update_event_source(self, event_id: int, source: str):
         """跨源判重后补写合并源名（如 "东方财富/财联社"）。"""

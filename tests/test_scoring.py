@@ -175,3 +175,64 @@ def test_apply_timeliness_combines_score_and_sorts():
     assert out[0].score_detail is not None
     assert out[0].score_detail["_timeliness"]["base"] == 8.0
     assert out[0].score_detail["_timeliness"]["age_days"] == 30
+
+
+# ── 评分 v3（修订稿 §19 预注册：R1 已发生事实档 / R2 新浪全文型拆题 / L 正文导语 120 字）──
+from securities.scoring import score_event_v3, v3_text
+
+KB_V3_PATH = str(pathlib.Path(__file__).resolve().parent.parent
+                 / "config" / "knowledge_base_v3.yaml")
+R1_WORDS = ["价格上涨", "价格下跌", "价格上调", "价格下调", "价格大涨", "价格大跌", "价格飙升",
+            "价格暴跌", "涨价", "降价", "提价", "调价", "限价", "停产", "复产", "满产", "投产",
+            "扩产", "减产", "限产", "断供", "停供", "缺货", "紧缺", "短缺", "供不应求", "供过于求"]
+
+
+def test_v3_text_r2_splits_bracket_headline():
+    text = "【罗马仕再变更股东】天眼查App显示，近日深圳罗马仕科技发生工商变更"
+    e = ev(text, text)
+    assert v3_text(e) == ("罗马仕再变更股东", "天眼查App显示，近日深圳罗马仕科技发生工商变更")
+
+
+def test_v3_text_r2_no_bracket_means_no_title():
+    text = "布伦特原油突破73美元/桶，日内涨1.40%。"
+    assert v3_text(ev(text, text)) == ("", text)
+
+
+def test_v3_text_r2_bracket_must_close_within_80_chars():
+    text = "【" + "长" * 90 + "】正文"
+    assert v3_text(ev(text, text)) == ("", text[:120])
+
+
+def test_v3_text_lead_truncates_content_only():
+    e = ev("央行降准", "甲" * 200)
+    assert v3_text(e) == ("央行降准", "甲" * 120)
+    assert v3_text(e, r2=False, lead=False) == ("央行降准", "甲" * 200)
+
+
+def test_v3_lead_drops_late_content_hits():
+    e = ev("某消息", "甲" * 130 + "国务院印发")
+    assert score_event(e, KB)[0] > 0            # v2：正文全文都计
+    assert score_event_v3(e, KB)[0] == 0        # v3：只看正文前 120 字
+
+
+def test_score_event_v2_unchanged_by_v3():
+    """v2 行为冻结：同一事件 v2 结果与引入 v3 前一致（与上方既有用例同口径）。"""
+    assert score_event(ev("国务院印发降准方案 A股"), KB)[0] == 10.0
+
+
+def test_kb_v3_file_adds_frozen_fact_tier_and_keeps_rest():
+    kb2, kb3 = load_knowledge_base(KB_PATH), load_knowledge_base(KB_V3_PATH)
+    tiers = kb3["dimensions"]["action_strength"]["tiers"]
+    fact = [t for t in tiers if t["name"] == "已发生事实"]
+    assert len(fact) == 1 and fact[0]["score"] == 3.0 and fact[0]["words"] == R1_WORDS
+    # 除新增档外与 v2 完全一致
+    rest = [t for t in tiers if t["name"] != "已发生事实"]
+    assert rest == kb2["dimensions"]["action_strength"]["tiers"]
+    for k in ["entity_level", "event_type", "impact_scope"]:
+        assert kb3["dimensions"][k] == kb2["dimensions"][k]
+
+
+def test_score_event_v3_hits_fact_tier():
+    kb3 = load_knowledge_base(KB_V3_PATH)
+    s, ev3 = score_event_v3(ev("全国猪肉价格上涨 多地供不应求"), kb3)
+    assert ev3["action_strength"]["tier"] == "已发生事实" and s > 0

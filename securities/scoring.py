@@ -11,19 +11,52 @@ SCALE = 10  # 总分满分
 
 
 def score_event(event: NewsEvent, kb: Dict[str, Any]) -> Tuple[float, Dict[str, Dict]]:
-    """分维度打分：每维度取最高有效命中档，加权求和归一到 0~SCALE。
-
-    返回 (总分, 证据链)。证据链结构见设计文档 §5。
+    """分维度打分（v2，行为冻结——M2c 复制检验依赖它，见修订稿 §16）：每维度取最高有效
+    命中档，加权求和归一到 0~SCALE。返回 (总分, 证据链)。证据链结构见设计文档 §5。
     """
+    return _score_text(event.title or "", event.content or "", kb)
+
+
+# ── 评分 v3（修订稿 §19 预注册）：R1 在词库 config/knowledge_base_v3.yaml；R2、L 在取文本这一步 ──
+LEAD_CHARS = 120          # L：正文只看导语前 120 字
+BRACKET_MAX = 80          # R2：新浪全文型条目的【标题】右括号须出现在前 80 字内
+
+
+def v3_text(event: NewsEvent, r2: bool = True, lead: bool = True) -> Tuple[str, str]:
+    """v3 计分用的 (标题, 正文)。
+
+    R2：标题与正文相同（新浪用全文充当标题）时，以【…】开头且右括号在前 80 字内则括号内作标题、
+        其余作正文；否则视为无标题、全文按正文计。L：正文截到前 120 字。r2/lead 开关供消融分析。
+    """
+    title, content = event.title or "", event.content or ""
+    if r2 and title.strip() and title.strip() == content.strip():
+        text = content.strip()
+        j = text.find("】") if text.startswith("【") else -1
+        if 0 < j < BRACKET_MAX:
+            title, content = text[1:j], text[j + 1:]
+        else:
+            title, content = "", text
+    if lead:
+        content = content[:LEAD_CHARS]
+    return title, content
+
+
+def score_event_v3(event: NewsEvent, kb_v3: Dict[str, Any],
+                   r2: bool = True, lead: bool = True) -> Tuple[float, Dict[str, Dict]]:
+    """评分 v3：v3 词库（含 R1"已发生事实"档）+ v3_text（R2、L）。打分规则与 v2 相同。"""
+    return _score_text(*v3_text(event, r2=r2, lead=lead), kb_v3)
+
+
+def _score_text(title: str, content: str, kb: Dict[str, Any]) -> Tuple[float, Dict[str, Dict]]:
     total = 0.0
     evidence: Dict[str, Dict] = {}
     for key, dim in kb["dimensions"].items():
         best = None  # (有效档分, 词, 档名, 位置)
         for tier in dim["tiers"]:
             for w in tier["words"]:
-                if w in event.title:
+                if w in title:
                     cand = (float(tier["score"]), w, tier["name"], "标题")
-                elif w in event.content:
+                elif w in content:
                     cand = (float(tier["score"]) * CONTENT_DISCOUNT, w, tier["name"], "正文")
                 else:
                     continue

@@ -254,3 +254,18 @@ def test_update_novelty_roundtrip(tmp_path):
     got = {e.title: e for e in db.get_events()}
     assert got["A"].novelty == 0.25 and got["B"].novelty is None
     assert got["A"].score == 5.0
+
+
+def test_update_score_v3_keeps_v2_score(tmp_path):
+    """v3 另存新列，不触碰 v2 的 score / score_detail（冻结约定 §16、§19）。"""
+    import json
+    import sqlite3
+    db = Storage(str(tmp_path / "t.db"))
+    db.init_db()
+    db.save_events([make_event("A")])
+    eid = db.get_events()[0].id
+    db.update_score_v3([(eid, 7.5, {"action_strength": {"tier": "已发生事实"}})])
+    row = sqlite3.connect(str(tmp_path / "t.db")).execute(
+        "select score, score_v3, score_detail_v3 from events where id=?", (eid,)).fetchone()
+    assert row[0] == 5.0 and row[1] == 7.5
+    assert json.loads(row[2])["action_strength"]["tier"] == "已发生事实"
