@@ -1,0 +1,335 @@
+\documentclass[UTF8,a4paper,zihao=-4]{ctexart}
+\usepackage{amsmath,booktabs,graphicx,tabularx,array,caption}
+\usepackage[margin=2.5cm]{geometry}
+\usepackage[hidelinks]{hyperref}
+\linespread{1.5}
+\renewcommand{\arraystretch}{1.15}
+\newcolumntype{Y}{>{\raggedright\arraybackslash}X}
+\begin{document}
+\begin{center}{\zihao{3}\heiti 政策文本测度能否迁移至A股新闻评分？}\\[4pt]{\zihao{4}——基于预注册检验的事件显著性评分效度研究}\end{center}
+\textbf{作者}：［姓名］　\textbf{课程}：量化交易（融合数字经济、科技金融相关内容）　\textbf{日期}：2026 年 10 月
+
+\textbf{摘要}：数字金融发展与投研数据化，使得从海量财经快讯中自动筛选重要事件成为量化交易的现实需求。本文检验一套由政策文本测度方法 ELKDL 迁移而来的知识库评分体系，能否用于 A 股财经快讯的事件显著性评分。本文先将评分的构念界定为"事前显著性"，即事件内容的兑现概率与影响量级之积，并写明连接构念与市场反应的辅助理论；随后以预注册方式开展多轮检验，包括已知群组检验、日频行业面板事件研究、孤立高分事件检验，以及新颖度维度与测量修正两轮改造检验。样本为 2026 年 7—10 月东方财富 7$\times$24 快讯（回填 54,637 条）以及沪深 300 与 35 只行业 ETF 的日频行情。结果显示：评分通过已知群组检验（Spearman $\rho$ = 0.465）；但在 60 个交易日、2,100 个观测的面板上，无论采用标题词典还是发布方板块代码映射，分数与标准化行业反应均无可检出的关系；最顶端的孤立高分事件之后，标准化反应均值约为对照的 1.7 倍，但主分析样本不足，只能作为待复制的线索；引入新颖度维度和三项测量修正都没有改变上述结论。本文认为，这套体系可以作为识别少数重大政策事件的粗粒度注意力筛选器迁移到 A 股，但连续分数的梯度不可迁移。主要原因在于快讯的高密度，以及"政策动词"这一度量单元与 A 股快讯数字型表达之间的结构性不匹配。
+
+\textbf{关键词}：事件显著性；文本测度；事件研究；预注册；科技金融
+
+\textbf{JEL 分类号}：G14；G17；C55
+
+\section{引言}
+数字经济时代，金融市场的信息供给呈爆炸式增长。2023 年 10 月召开的中央金融工作会议提出做好科技金融、绿色金融、普惠金融、养老金融、数字金融"五篇大文章"；国家数据局等 17 部门印发的《"数据要素$\times$"三年行动计划（2024—2026年）》把金融服务列为发挥数据要素乘数效应的重点领域之一。在二级市场一端，东方财富等平台的 7$\times$24 快讯每个交易日产生数百条消息，本文样本中日均达 868 条。投资者注意力有限（Hirshleifer and Teoh，2003），如何把真正重要的事件排到前面，是量化交易与智能投研的一个基础问题，也是数据要素在金融场景中"用得上、用得对"的前提。
+
+文本测度为此提供了工具。Tetlock（2007）、Loughran and McDonald（2011）、Baker et al.（2016）等研究表明，文本可以被转化为可定价、可检验的变量；国内研究考察了媒体文本情绪对中国股票回报的预测作用（姜富伟等，2021）；大语言模型则进一步扩展了经济金融文本分析的应用场景（林建浩和孙乐轩，2025）。在政策文本领域，冯迅等（2026）提出的 ELKDL 方法以语言学解析抽取词汇级知识单元，再通过专家少量标注驱动大模型构建知识库，对政策指令句的模糊性进行测度，专家检验的标记准确率超过 86.5\%。这种"知识库 + 证据链"的思路可解释、运行成本低，看起来很适合迁移到新闻事件的重要性评分。
+
+但迁移的有效性不能想当然。第一，ELKDL 测量的是文本自身的语言学性质，其真值在专家判断之中；新闻事件是否重要，最终要看市场是否作出反应，真值在行情数据之中。在政策文本上有效的测度，在高频快讯和 A 股市场上未必有效。第二，文本信号研究本身面临可复制性的挑战：多重检验与分析路径的灵活选择容易制造虚假显著（Harvey et al.，2016）。Goyal et al.（2024）用更新样本再检验，发现相当一部分已发表的预测变量不再有效；Jensen et al.（2023）则表明，在采用事先标准与样本外检验后，多数资产定价因子是可以复制的。两者共同说明，结论是否可信，取决于检验是否事先设定、在样本外是否成立。因此，迁移需要一项事先声明判据、如实报告结果的外部效度检验。
+
+本文以笔者开发的一套事件驱动选股工具中的评分体系为研究对象。该体系借鉴 ELKDL，按主体层级、动作强度、事件类型、影响范围四个维度对每条新闻打分，并为每个分数保留命中证据。本文首先把评分的构念界定为"事前显著性"，锚定《证券法》第八十条关于"可能对股票交易价格产生较大影响的重大事件"的规定，以及美国判例中衡量重要性的"概率 $\times$ 量级"检验；然后写明连接构念与市场反应的辅助理论，由此推出效标与事件影响层级对齐、反应标准化、设置无新闻对照、按日期聚类推断等设计要求；最后以预注册方式开展检验，即每一轮检验的判据先写入研究文档并提交到版本库，之后才运行。这与金融科技研究中采用的注册报告流程是同一思路（Goldstein et al.，2019）。
+
+主要发现如下。评分能够按理论预期区分政策类与噪声类新闻；但在日频行业面板上，分数的高低与市场反应的大小无关，这一结论在两种相互独立的新闻—行业映射下都成立；只有最顶端、孤立出现的高分事件之后，反应呈现一致偏大的迹象，但主分析样本不足，尚需在新数据上复制。引入新颖度维度、修补词库与测量方式，都没有改变这一格局。
+
+本文的边际贡献有三点：其一，对"政策文本测度能否迁移到 A 股新闻评分"给出有边界的回答，即可以作为粗粒度注意力筛选器迁移，连续分数的梯度不可迁移；其二，用证据说明迁移失败的主要原因不在权重设定，而在新闻密度以及度量单元与快讯语言结构的不匹配；其三，提供一套"预注册—检验—诊断—改造"的完整流程与复现代码，可供量化研究中的其他文本信号借鉴。后文安排如下：第 2 节综述文献，第 3 节提出理论框架与假设，第 4 节介绍数据与评分体系，第 5 节说明研究设计，第 6 节报告实证结果，第 7 节讨论，第 8 节总结。
+
+\section{文献综述}
+\subsection{文本信息与资产价格}
+文本含有可定价的信息，这一点已有大量证据。Tetlock（2007）发现媒体悲观情绪预示市场的下行压力；Tetlock（2011）进一步以文本相似度度量新闻的陈旧程度，发现陈旧新闻引发的价格反应更弱。中国市场方面，游家兴和吴静（2012）研究了媒体情绪与资产误定价的关系，姜富伟等（2021）考察了媒体文本情绪对股票回报的预测作用，姜富伟、胡逸驰和黄楠（2021）则把央行货币政策报告的文本信息与宏观经济和股票市场联系起来。
+
+与此同时，另一条文献提醒我们，大部分价格波动与可识别的公开新闻无关。Roll（1988）发现，剔除有财经新闻报道的交易日后，个股收益中由市场与行业因素解释的部分几乎不变。Boudoukh et al.（2019）则表明，当新闻被文本方法正确识别和分类后，它能解释约 49.6\% 的隔夜特质波动。两者合起来意味着：新闻识别得越准、与资产对得越齐，信号越强；识别越粗，噪声越大。Chan（2003）区分有新闻与无新闻的价格变动，为本文设置"无新闻对照"提供了先例。
+
+\subsection{文本测度方法及其效度检验}
+测度类研究的关键在于证明"测的确实是那个东西"。Loughran and McDonald（2011）指出通用词典在金融文本中误判严重，词典必须领域化。Baker et al.（2016）以报纸关键词构建经济政策不确定性（EPU）指数，再用市场与宏观变量检验其效度；Huang and Luk（2020）基于多份中国报纸构建中国 EPU 指数，发现该指数预示股价、就业与产出的下降，并做了针对媒体审查的稳健性检验。在政策文本领域，冯迅等（2026）的 ELKDL 以专家判断为金标准，通过专家校验、跨领域与跨层级检验证明其测度的有效性；丁宝根等（2026）用文本量化与 PMC 指数模型评价各省教育数字化政策，表明数字经济政策的文本量化已有较成熟的做法。
+
+测量理论为效度论证提供了统一框架。Cronbach and Meehl（1955）提出构念效度需在"法则网络"中检验；Adcock and Collier（2001）把效度证据归纳为内容效度、聚合与区分效度、法则网络效度等类型。按这一框架，一个在文本内部以专家为基准验证过的测度，迁移到以市场反应为效标的新场景时，需要补做外部效度检验。
+
+\subsection{大语言模型、金融科技与研究可信度}
+近年来，金融文本分析快速转向大语言模型。Wu et al.（2023）训练了金融领域专用的大模型 BloombergGPT；Li et al.（2023）综述了大模型在金融中的应用路径；Kelly and Xiu（2023）系统梳理了金融机器学习，强调正则化与样本外检验在防止过拟合中的作用。在收益预测上，Lopez-Lira and Tang（2023）发现大模型对新闻标题的评分与次日收益正相关；Chen et al.（2023）利用大模型提取 16 个市场新闻的文本表征来预测收益；Kim et al.（2023）发现生成式 AI 对公司披露的摘要比原文更能解释股价反应。与此同时，Glasserman and Lin（2023）指出，当模型训练数据与回测期重叠时，基于大模型的信号存在前视偏差与"分心效应"。林建浩和孙乐轩（2025）对这些进展做了中文综述，同时也讨论了其局限。
+
+研究可信度是另一条相关的文献线。Harvey et al.（2016）认为在多重检验下，新因子的 t 统计量门槛应提高到 3.0 左右，许多已发表的发现可能是假阳性；Jensen et al.（2023）用贝叶斯框架重新评估因子的可复制性，发现多数因子在样本外依然成立；Goyal et al.（2024）用更新的数据再检验股票溢价的可预测性，发现相当一部分变量已不再显著或样本外表现很差。Nosek et al.（2018）主张通过预注册把研究问题与分析计划固定在看到结果之前；《金融研究评论》（RFS）金融科技专刊更是直接采用了"先审研究设计、后看结果"的注册报告流程（Goldstein et al.，2019）。黄益平和黄卓（2018）则梳理了中国数字金融的发展脉络，为理解金融科技对传统金融市场的影响提供了背景。
+
+\subsection{文献评述}
+现有文献已经证明文本可以测度、可以定价，也提供了效度检验和研究规范的成熟框架。但仍有两个空白：第一，以政策文本为对象、以专家为基准开发的测度，迁移到 A 股高频快讯和市场反应场景后是否依然有效，尚缺乏检验；第二，规则型、可解释、几乎零推理成本的知识库评分，在 A 股的外部效度证据很少，相关研究也较少采用预注册、如实报告阴性结果的做法。本文试图在这两点上做出补充。
+
+\section{理论框架与研究假设}
+\subsection{构念：事前显著性}
+本文把评分的构念界定为\textbf{事前显著性}：在信息公开时点，理性投资者依据事件所披露的内容，判断其对相关资产（市场、行业或个股）的内在价值产生实质影响的程度。这一构念早于本研究而存在。我国《证券法》第八十条把"可能对上市公司……股票交易价格产生较大影响的重大事件"作为临时报告义务的触发条件，这是一个事前的、以"对价格的可能影响"来定义重要性的法定概念。美国判例中，TSC Industries v. Northway（1976）把重要性定义为"理性股东很有可能认为重要"的信息；Basic Inc. v. Levinson（1988）针对尚未确定的事件采用"概率 $\times$ 量级"的平衡检验。会计学中，Beaver（1968）用公告期的异常成交量和收益波动来衡量信息含量，而不区分涨跌方向，这正是"显著性只管强度、不管方向"的先例。方向（利好或利空）由工具的另一层、即大模型的影响分负责，不在本文检验范围内。
+
+按"概率 $\times$ 量级"的结构，显著性 M = P $\times$ K，其中 P 为事件内容兑现或具有约束力的概率，K 为一旦兑现对相关资产价值的影响量级。评分体系的四个维度由此获得理论分工：动作强度主要对应 P，依据是言语行为理论中"宣告类"行为一经作出即改变制度事实、"表态类"最弱的划分（Searle，1976），以及传闻对价格影响有限且不稳定的发现（Pound and Zeckhauser，1990）；事件类型主要对应 K，因为不同类型的事件经由不同渠道作用于资产价值，例如货币政策经由贴现率作用于全部资产（Bernanke and Kuttner，2005）；影响范围对应 K 的广度；主体层级同时影响 P（权威与可信度）和 K（管辖范围）。现行评分把四个维度加权求和，可以看作 P $\times$ K 的一阶线性近似。
+
+\subsection{测量模型：形成型指数}
+四个维度是\textbf{定义}显著性的成分，而不是由显著性"引起"的平行反映。数据也支持这一判断：在 2026 年 6—7 月的 2,219 条事件中，四个维度子分两两之间的 Spearman 相关只有 0.13—0.24，几乎相互独立。这类指标在测量理论中称为形成型指标，不要求内部一致性（Bollen and Lennox，1991），其质量只能借助外部效标来评估（Diamantopoulos and Winklhofer，2001）。相应地，维度权重也只能借外部效标来识别，规范的做法是 MIMIC 模型，即以维度为潜变量的成因、以市场反应和人工评级等为其反映指标（Jöreskog and Goldberger，1975）。在样本有限时，等权或经验权重这类"非最优线性模型"的预测表现往往与回归权重相当（Dawes，1979；Wainer，1976），因此现行的经验权重（0.30/0.30/0.25/0.15）可以作为合理的先验，不必急于用单一高噪声效标的回归系数替换。
+
+\subsection{辅助理论：从显著性到可观测的市场反应}
+市场反应不只由显著性决定。只有写明还有哪些因素在起作用，检验才可证伪。结合信息含量理论（Beaver，1968；Kim and Verrecchia，1991a，1991b），记事件 i 在 T0 日对资产 j 的异常收益为 AR，标准化反应可近似分解为：
+
+\begin{equation}\frac{|AR_{ij}|}{\sigma_j}\approx\beta\cdot M_i\cdot U_i\cdot E_{ij}+\eta_{jt}\end{equation}
+其中 M 为事前显著性（分数的测量目标），U 为意外度（未被预期部分的占比），E 为资产对事件的暴露（新闻—资产映射的精度与层级匹配），$\sigma$ 为资产的正常波动，$\eta$ 为与事件无关的同期冲击。由此可推出七条设计要求：（D1）若 U、E 与 M 独立，分数与反应的相关会被显著衰减，真实效应量预计只有 0.1—0.2，需要按小效应规划样本量；（D2）效标须与事件影响层级对齐，宏观事件看指数，行业事件看"行业相对市场"的收益；（D3）反应须按各资产自身波动标准化（Boehmer et al.，1991），本文采用 Beaver 的 U = (AR/$\sigma$)$^{2}$；（D4）应纳入无新闻的交易日作为对照（Chan，2003）；（D5）同一交易日各资产受共同冲击，观测不独立，须使用日期固定效应与按日期聚类的稳健标准误，推断精度取决于簇数而非观测数（Kolari and Pynnönen，2010；Cameron and Miller，2015）；（D6）正式发布的政策可能早已被预期，需控制新闻的新颖度（Tetlock，2011；Kim and Verrecchia，1991b）；（D7）同日事件越多，单个事件的即时反应越弱（Hirshleifer et al.，2009），需控制事件密度。
+
+\subsection{研究假设}
+依据上述框架，本文提出一组假设，每条都附有事先确定的判据（表 3）。判据在运行检验前写入研究文档并提交版本库，结果按判据如实判定，不做事后调整。
+
+\begin{center}\textbf{表 3　研究假设与事先判据}\end{center}
+\begin{table}[htbp]\centering\small
+\begin{tabularx}{\linewidth}{YYY}
+\toprule
+编号 & 假设 & 事先判据 \\
+\midrule
+H1 & 已知群组：政策类 > 公司/行业类 > 噪声类 & 组序 Spearman $\rho$ > 0.3 且 p < 0.05，政策类中位数高于噪声类 \\
+H2 & 行业层：分数越高，标准化行业反应越大 & ETF 与日期双向固定效应、日期聚类，分数系数 > 0 且 p < 0.05，五档均值大体单调 \\
+H3 & 市场层：当日最高宏观分越高，指数标准化波动越大 & 日度回归系数 > 0，HAC p < 0.05 \\
+H6 & 用数据估计的权重优于等权 & 样本外前 10\% 命中率差值的 bootstrap 95\% 置信区间不含 0 \\
+H7 & 控制文本长度后分数仍有解释力 & 加入长度后分数系数仍 > 0 且 p < 0.05 \\
+H8 & 孤立高分事件之后反应更大 & 孤立高分格系数 > 0 且 p < 0.05；孤立高分格不足 30 个则判"无结论" \\
+H9 & 分数 $\times$ 新颖度与行业反应正相关 & 系数 > 0 且 p < 0.05 \\
+H10 & 动作越正式，新颖度越低 & Spearman $\rho$ < 0 且 p < 0.05（不使用行情数据） \\
+C1–C3 & 修正后的评分 v3：已知群组不退化、公司—行业倒挂消除、与文本长度的相关下降 $\geq$ 0.10 & 三条全部满足才采纳 v3 \\
+\bottomrule
+\end{tabularx}
+\end{table}
+\section{数据与评分体系}
+\subsection{新闻数据}
+项目早期的新闻数据来自 8 次手动抓取（2026 年 6 月 10 日至 7 月 7 日，共 2,219 条）。由于快讯接口每次只返回最新约 200 条，这批数据是若干"快照"而非连续样本（图 1 左侧）。为满足连续性要求，本文利用东方财富 7$\times$24 快讯接口的游标翻页功能，回填了 2026 年 7 月 7 日 14:49 之后的全部快讯，新入库 54,637 条，覆盖 97 天；之后由每日定时任务增量抓取。回填窗口内 62 个交易日每天的事件数都不少于 50 条，日均 868 条。截至写作时，数据库共有 56,896 条事件。每条快讯保留标题、正文摘要、发布时间（精确到秒），以及发布方标注的关联证券和板块代码。
+
+\subsection{行情数据}
+行情使用沪深 300 指数与 35 只场内行业 ETF 的日频收盘价和成交量，时间从 2026 年 3 月至 10 月 9 日，以保证每个检验日都有完整的前 60 个交易日用于估计正常波动。由于项目早期使用的行情接口对本机受限，行情改从腾讯行情接口获取，每只 ETF 的名称在运行时逐一核对。行业 ETF 是行业板块的代理，其成分偏差是本文的局限之一。
+
+\subsection{评分体系}
+评分体系把事件重要性拆成四个维度，每个维度有独立的词库与档位（表 1）。打分规则为：每个维度内只取命中的最高档，不叠加；标题命中计满档，仅在正文命中打 0.6 折；四个维度按权重加权，归一到 0—10 分。词库由人工维护的种子词经大模型扩展，并要求独立的两轮判断一致才收录，这借鉴了 ELKDL 的知识库构建思路。每个分数都保留证据链，记录命中了哪个维度的哪个词、属于哪一档。打分在运行时只做字符串匹配，不调用大模型，毫秒级完成且没有推理成本。用于检验的 v2 词库自 2026 年 6 月 27 日（提交号 258fefa）以来未再修改；用该版本词库重算全部 56,896 条事件，与库内存储的分数逐条一致。
+
+\begin{center}\textbf{表 1　评分维度、权重与档位}\end{center}
+\begin{table}[htbp]\centering\small
+\begin{tabularx}{\linewidth}{YYYY}
+\toprule
+维度 & 权重 & 档位（档分） & 示例词 \\
+\midrule
+主体层级 & 0.30 & 国家核心（3.0）/ 部委省级（2.0）/ 地方行业（1.0）/ 机构个人（0.5） & 国务院、证监会；工信部、上交所；市政府、行业协会；券商、分析师 \\
+动作强度 & 0.30 & 正式生效（3.0）/ 强力推进（2.0）/ 意向探索（1.5）/ 鼓励引导（1.0）/ 传闻观点（0.5） & 审议通过、印发；部署、出台；征求意见、拟；鼓励、支持；传闻、据悉 \\
+事件类型 & 0.25 & 货币政策（3.0）/ 财政产业政策（2.5）/ 行业供需贸易（2.0）/ 公司重大事项（1.5）/ 业绩经营（1.0） & 降准、LPR；专项债、规划；关税、涨价；并购、回购；净利润、中标 \\
+影响范围 & 0.15 & 全市场宏观（2.0）/ 行业板块（1.0）/ 个股（0.5） & A 股、GDP；行业、产业链；公司、集团 \\
+\bottomrule
+\end{tabularx}
+\end{table}
+\subsection{新闻—行业映射}
+把新闻映射到行业 ETF 有两种相互独立的方式。第一种是标题词典：手工维护行业关键词与 49 个行业板块的对应关系（如"芯片"对应半导体），这些行业词与评分词库几乎不重叠。第二种是发布方板块代码：窗口内 67\% 的快讯带有发布方标注的板块代码，共涉及 610 个板块；本文按名称语义把其中 109 个板块代码对应到 35 只 ETF，被映射板块覆盖了窗口内 95.3\% 的板块提及量。映射表在任何收益计算之前冻结并提交。
+
+\section{研究设计}
+\subsection{预注册流程}
+每一轮检验都遵循"判据先提交、再运行、结果如实回填"的流程，提交记录构成可审计的时间线（表 2）。同一数据窗口上的重复检验存在分叉路径风险，因此本文事先约定：第二轮及以后的市场检验即使通过，也只记为"待复制"，须在新的数据窗口上按相同判据复现。
+
+\begin{center}\textbf{表 2　预注册与结果的提交时间线}\end{center}
+\begin{table}[htbp]\centering\small
+\begin{tabularx}{\linewidth}{YYYY}
+\toprule
+检验 & 判据提交 & 结果提交 & 说明 \\
+\midrule
+M2′ 行业面板（标题词典） & bee3b93 & 98d7ae7 & 判据见理论稿 §6 \\
+M2″ 行业面板（发布方板块代码） & 931bc74；映射表 f42ec8c & e7f8c4a & 映射在运行前冻结 \\
+M2c 孤立高分事件 & b88dfaa & 1e42e26 & 第三次检验，通过也只记待复制 \\
+新颖度 H9/H10 & 857200c & 0241eba & 度量参数实现前冻结 \\
+评分 v3（C1–C3） & 6896d3a & 0da84bb & 非市场判据 \\
+\bottomrule
+\end{tabularx}
+\end{table}
+\subsection{已知群组检验}
+从数据库中随机抽取 200 条事件，在看不到分数的条件下标注为政策（FI）、行业供需（IN）、公司（CO）、其他资讯与噪声（NS）四类，检验分数是否按理论预期分层（Cronbach and Meehl，1955）。标注由 AI 完成，这是本检验的局限。
+
+\subsection{行业面板事件研究}
+样本单位为（ETF，交易日）全面板，包括没有映射新闻的日子。AR 为 ETF 日收益减去沪深 300 日收益；$\sigma$ 取 T0 前第 60 至第 11 个交易日 AR 的标准差；主效标为 U = (AR/$\sigma$)$^{2}$，次要效标为标准化的三日累计异常收益 |SCAR(0, +2)| 与对数异常成交。15:00 之前发布的新闻 T0 记为当日，否则顺延到下一交易日。每个格子取映射到该格的最高分，并记录事件数。主回归为：
+
+\begin{equation}U_{jt}=\alpha_j+\gamma_t+\beta_1\,News_{jt}+\beta_2\,Score_{jt}+\beta_3\ln(1+N_{jt})+\varepsilon_{jt}\end{equation}
+其中 $\alpha$、$\gamma$ 分别为 ETF 与日期固定效应，标准误按交易日聚类。按 Fisher z 近似，在 80\% 检验力、双侧 5\% 显著性下，检出独立样本相关 $\rho$ = 0.15 约需 347 个观测；考虑日期聚类的设计效应，需要约 1,000 个以上的面板观测并覆盖 60 个以上交易日。35 只 ETF $\times$ 60 个交易日的面板恰好满足这一要求。市场层检验（H3）用沪深 300 的标准化绝对收益对当日最高"全市场宏观"分做日度回归。权重检验（H6）按时间把样本分为前后两半，在前半段估计权重，在后半段比较各方案分数前 10\% 的格子中"高反应格"（U 位于前 20\%）的占比。
+
+\subsection{孤立高分事件检验}
+面板检验关注分数的整体梯度，而注意力筛选只关心榜首。为此，本文另行检验最顶端的事件：以窗口内事件分数的 99\% 分位（6.05 分）为高分线；若某只 ETF 在某日出现高分事件，且前后各 5 个交易日内没有其他高分事件，则记为孤立高分格；对照格取同一 ETF 中格内最高分不高于中位数、且距任何高分格 5 个交易日以上的日子。回归含 ETF 固定效应，标准误按日期聚类。
+
+\subsection{新颖度度量}
+借鉴 Tetlock（2011）的思路，本文把新颖度定义为"1 $-$ 与此前 5 天内所有新闻的最大文本相似度"。相似度为字符二元组的 TF-IDF 余弦，IDF 表由窗口语料（54,133 条）计算后冻结，供后续新数据沿用。新颖度接近 1 表示首次披露，接近 0 表示跟进或重复报道。H9 用"分数 $\times$ 新颖度"替代原分数做面板回归；H10 不使用行情，直接检验动作强度与新颖度的相关。
+
+\subsection{评分改造 v3}
+针对两项测量问题，本文预注册了三项修正：R1 在动作强度维度新增"已发生事实"档（档分 3.0），覆盖价格与供给类事实；R2 修正用全文充当标题的条目，使其不再被按标题满档计分；L 只在正文前 120 字内计算命中。修正后的分数另存，不覆盖原分数。评价使用已知群组标注样本与窗口语料，判据见表 3 的 C1—C3。
+
+\section{实证结果}
+\subsection{已知群组检验}
+表 4 报告了四类事件的分数分布。组序 Spearman $\rho$ = 0.465（p = 3.9$\times$10$^{-12}$），Kruskal-Wallis 检验 p = 3$\times$10$^{-13}$，政策类中位数（4.19）远高于噪声类（0.50），H1 的判据满足。分数在"过滤噪声、突出政策"这一基本职能上是有效的。但结果中有一处倒挂：理论预期行业类高于公司类，实际是公司类显著更高（单侧 Mann-Whitney 检验 p = 0.009）。原因在于，行业类新闻多是"价格上涨""供应紧缺"这类市场事实陈述，在主体与动作两个维度上都没有命中；而公司公告稳定地命中"拟""回购"等词。
+
+\begin{center}\textbf{表 4　已知群组的分数分布（n = 200，满分 10）}\end{center}
+\begin{table}[htbp]\centering\small
+\begin{tabularx}{\linewidth}{YYYYY}
+\toprule
+组别 & n & 均值 & 中位数 & 四分位距 \\
+\midrule
+FI 政策 & 20 & 4.34 & 4.19 & [3.34, 5.40] \\
+CO 公司 & 40 & 2.19 & 2.09 & [1.06, 3.06] \\
+IN 行业供需 & 21 & 1.35 & 0.90 & [0.30, 1.52] \\
+NS 其他与噪声 & 119 & 1.02 & 0.50 & [0.00, 1.69] \\
+\bottomrule
+\end{tabularx}
+\end{table}
+注：样本期内没有中国货币政策动作类事件，MP 组为 0 条。
+
+\subsection{一期检验的再诊断}
+项目一期曾在快照数据上做过事件研究，三个 Spearman 相关分别为 0.050、$-$0.016 与 $-$0.100，均不显著。复核发现，这 133 个观测只来自 5 个交易日（图 1），平均每日约 27 个观测。按交易日计算的组内相关系数为 0.135（|CAR3|）和 0.065（|AR0|），对应的设计效应约为 2.7—4.4，有效样本只有约 30—50 个，原先"n = 133 可检出 $\rho$ $\geq$ 0.24"的估算并不成立。因此，一期结果既不能支持也不能否定评分的市场效度，应定性为"无结论"。这一诊断直接促成了 4.1 节的连续数据回填。
+
+\begin{figure}[htbp]\centering\includegraphics[width=\linewidth]{figures/fig1_sampling.png}\end{figure}
+\subsection{行业面板检验}
+表 5 报告了两种映射下的面板回归结果。以标题词典映射时，分数系数为 $-$0.011（p = 0.63）；以发布方板块代码映射时，分数系数为 $-$0.004（p = 0.87）。两者都远未达到判据，五档均值也没有单调趋势（图 2），H2 未获支持。次要效标给出相同的结论：|SCAR| 与对数异常成交的分数系数也都不显著。在交易日内部计算的 Spearman 相关均值分别只有 +0.010 和 +0.007，60 天中只有约一半为正。
+
+\begin{center}\textbf{表 5　行业面板检验结果（35 只 ETF $\times$ 60 个交易日 = 2,100 个观测）}\end{center}
+\begin{table}[htbp]\centering\small
+\begin{tabularx}{\linewidth}{YYY}
+\toprule
+项目 & M2′ 标题词典 & M2″ 发布方板块代码 \\
+\midrule
+有映射新闻的格子占比 & 85.5\% & 85.8\% \\
+U：分数系数（p） & $-$0.011（0.63） & $-$0.004（0.87） \\
+U：有新闻哑变量系数（p） & $-$0.30（0.009） & $-$0.29（0.07） \\
+|SCAR|：分数系数（p） & $-$0.010（0.29） & $-$0.001（0.95） \\
+对数异常成交：分数系数（p） & $-$0.009（0.20） & $-$0.013（0.08） \\
+H7 控制长度后分数系数（p） & $-$0.018（0.43） & $-$0.008（0.79） \\
+H6 前 10\% 命中率：现行 / 等权 / 估计 / 乘法 & 0.149 / 0.170 / 0.179 / 0.158 & 0.160 / 0.186 / 0.130 / 0.165 \\
+H6 随机基线；估计 $-$ 等权 95\% CI & 0.095；[$-$0.073, +0.070] & 0.099；[$-$0.126, +0.010] \\
+\bottomrule
+\end{tabularx}
+\end{table}
+注：固定效应回归，标准误按交易日聚类。H6 的估计权重由前半段样本估计，命中率在后半段样本计算。
+
+\begin{figure}[htbp]\centering\includegraphics[width=\linewidth]{figures/fig2_quintiles.png}\end{figure}
+值得注意的是，两种映射下都有约 86\% 的格子"有新闻"。最初本文怀疑标题词典映射过宽，但换用发布方自己的板块标注后，这一比例几乎不变。这说明问题不在映射方法，而在新闻密度本身：日均 868 条快讯，几乎每个行业每天都有新闻，"某行业某日有没有新闻、最高分是多少"在日度粒度上无法分离出具体事件的作用。
+
+市场层检验（H3）同样没有通过：60 个交易日中，当日最高宏观分对沪深 300 标准化波动的系数为 +0.040（HAC p = 0.61）。需要说明的是，60 个交易日只能检出 $\rho$ 约 0.35 以上的效应，这一检验的检验力有限。权重检验（H6）中，数据估计的权重并不优于等权，置信区间包含 0，因此维持现行权重。
+
+\subsection{孤立高分事件}
+图 3 比较了孤立高分格与对照格的标准化反应。主分析（发布方板块代码映射）中只有 26 个孤立高分格，低于事先约定的 30 个门槛，按规则判为"无结论"。但描述统计显示，孤立高分格之后的 U 均值为 1.57，对照格为 0.90，中位数分别为 0.64 和 0.27。作为稳健性检验的标题词典映射有 41 个孤立高分格，均值 1.51 对 0.91，回归系数 +0.90（p = 0.013）。这一显著结果不属于主判据，而且是同一窗口上的第三次检验，因此只能视为方向一致、有待复制的线索。反应最大的几例分别是"电池消费税调整落地""芯片巨头重磅收购获证监会批复""国常会部署一批增量政策"，都含有首次披露的实质内容。
+
+\begin{figure}[htbp]\centering\includegraphics[width=\linewidth]{figures/fig3_clean_window.png}\end{figure}
+\subsection{新颖度检验}
+全库新颖度的中位数为 0.831，约 12\% 的事件低于 0.5，即属于跟进或重复报道。抽查表明，这一度量能识别同一事件的后续报道，例如电影票房从"破 8000 万"到"破 9000 万"的连续快讯。
+
+H10 在 25,508 条有动作命中的事件中检验动作强度与新颖度的关系，$\rho$ = $-$0.028（p $\approx$ 1$\times$10$^{-5}$）。按判据这一假设"通过"，但相关系数只有 $-$0.028，解释的方差不足 0.1\%，统计显著性完全来自大样本，实质上可以忽略。各动作档的新颖度均值都在 0.77—0.83 之间（图 5），"正式生效"档（0.785）只比"意向探索"档（0.805）略低。"重大"档事件中只有 9.6\% 是跟进报道，反而低于全窗口的 12.1\%。因此，在 5 天文本相似度这一度量下，看不到"正式动作多为旧信息"的规律。
+
+H9 用"分数 $\times$ 新颖度"替代原分数做面板回归（57 个交易日、1,995 个观测），系数为 $-$0.035（p = 0.28），未获支持；同时放入原分数与新指标的"赛马"回归中，两者都不显著。这说明，至少在这一代理变量下，补上新颖度并不能挽回分数与市场反应之间的关联。
+
+\begin{figure}[htbp]\centering\includegraphics[width=\linewidth]{figures/fig5_novelty.png}\end{figure}
+\subsection{评分改造 v3}
+表 6 报告了评分 v3 及其各项修正单独作用的结果。v3 满足 C1（已知群组相关从 0.465 升至 0.468），但 C2 未满足（行业类中位数 0.90 仍低于公司类 1.67），C3 也未满足（与正文长度的相关从 0.457 降至 0.392，未达到 0.357 的要求），因此不采纳 v3，保持原评分。
+
+\begin{center}\textbf{表 6　评分 v3 与各项修正的效果}\end{center}
+\begin{table}[htbp]\centering\small
+\begin{tabularx}{\linewidth}{YYYYY}
+\toprule
+方案 & 已知群组 $\rho$ & 中位数 FI / IN / CO / NS & 公司 > 行业单侧检验 p & 与正文长度的相关 \\
+\midrule
+v2（现行） & 0.465 & 4.19 / 0.90 / 2.09 / 0.50 & 0.009 & 0.457 \\
+v3（R1 + R2 + L） & 0.468 & 4.33 / 0.90 / 1.67 / 0.45 & 0.055 & 0.392 \\
+只加 R1 & 0.499 & 4.33 / 1.17 / 2.20 / 0.50 & 0.102 & 0.460 \\
+只加 R2 & 0.478 & 4.19 / 0.90 / 1.95 / 0.45 & 0.011 & 0.457 \\
+只加 L & 0.441 & 4.04 / 0.90 / 1.80 / 0.50 & 0.005 & 0.390 \\
+\bottomrule
+\end{tabularx}
+\end{table}
+R1 没有起到预期作用的原因值得细看。新增的"已发生事实"词表在"行业供需贸易"类新闻中是 37\% 事件的主导动作词，说明它确实命中了行业事实类新闻；但在已知群组样本的 21 条行业类事件中，只有 3 条（14\%）用到这些词。行业事实在快讯中多以数字和复合词表达，如"上涨 2250 元/吨""铜价涨至"，而不是"价格上涨"这类规范说法。R2 单独使用时效果最干净（新浪全文型条目的平均分从 1.71 降至 1.16，已知群组相关升至 0.478），但它是事后挑出的消融结果，若要采纳需另行预注册。
+
+\subsection{权重敏感性与检验汇总}
+"权重是主观拍定的"是对此类评分最常见的质疑。图 4 显示，把现行权重换成等权后，全部事件排序的 Spearman 相关为 0.983；2,000 组随机权重下的中位数为 0.941。可见全局排序对权重并不敏感，这正是非最优线性模型的典型现象（Dawes，1979）。但榜首对权重是敏感的：随机权重下，前 10\% 事件与现行方案的重合度中位数只有 0.45。另外，去掉动作强度维度后排序相关降至 0.719，说明分数的变化主要由动作强度驱动。
+
+\begin{figure}[htbp]\centering\includegraphics[width=\linewidth]{figures/fig4_weights.png}\end{figure}
+表 7 汇总了全部检验的判定结果。
+
+\begin{center}\textbf{表 7　检验汇总}\end{center}
+\begin{table}[htbp]\centering\small
+\begin{tabularx}{\linewidth}{YYYY}
+\toprule
+检验 & 判据要点 & 结果 & 判定 \\
+\midrule
+H1 已知群组 & $\rho$ > 0.3 & $\rho$ = 0.465 & 通过 \\
+一期事件研究 & — & 5 个交易日簇，有效样本 30—50 & 无结论 \\
+H2 行业面板（两种映射） & 分数系数 > 0，p < 0.05 & $-$0.011（0.63）；$-$0.004（0.87） & 未通过 \\
+H3 市场层 & 系数 > 0，p < 0.05 & +0.040（0.61） & 未通过（检验力有限） \\
+H6 数据定权 & CI 不含 0 & [$-$0.073, +0.070]；[$-$0.126, +0.010] & 维持现行权重 \\
+H7 控制长度 & 系数 > 0，p < 0.05 & $-$0.018（0.43）；$-$0.008（0.79） & 未通过 \\
+H8 孤立高分事件 & n $\geq$ 30 且系数 > 0 & 主分析 n = 26；均值 1.57 对 0.90 & 无结论（线索待复制） \\
+H9 分数 $\times$ 新颖度 & 系数 > 0，p < 0.05 & $-$0.035（0.28） & 未通过 \\
+H10 动作与新颖度 & $\rho$ < 0，p < 0.05 & $\rho$ = $-$0.028 & 形式通过，效应可忽略 \\
+C1–C3 评分 v3 & 三条全过 & C1 过，C2、C3 未过 & 不采纳 \\
+\bottomrule
+\end{tabularx}
+\end{table}
+\section{讨论}
+\subsection{能迁移什么，不能迁移什么}
+综合表 7，本文对研究问题的回答是：这套评分体系可以\textbf{有条件地}迁移到 A 股。可以迁移的是"识别少数重大政策事件"的能力：评分通过已知群组检验，最顶端的孤立高分事件之后反应一致偏大，每个分数都有可追溯的证据链。不能迁移的是"分数高低对应市场反应大小"这一层含义：在占样本绝大多数的中低分段，分数差异与市场反应无关，这已在两种独立映射下各检验一次。基于这一结论，笔者在工具界面中把连续分数改为"重大（约前 1\%）/ 值得关注（约前 10\%）/ 一般"三档呈现，并明确提示档位是阅读优先级的筛选，而不是涨跌幅度的预测。
+
+\subsection{为什么只能部分迁移}
+第一，\textbf{新闻密度压平了中低分段的区分力}（已有证据支持）。两种独立映射下都有约 86\% 的行业交易日有新闻，"映射过宽"的猜测被证伪。大量快讯是转述、进展更新与观点，1 分与 3 分的差别更多来自措辞而非经济含义。这与 Roll（1988）"大部分波动与可识别新闻无关"、Hirshleifer et al.（2009）"同日信息越多、单个信息的反应越弱"的发现一致。只有在极端尾部，事件才能从背景噪声中凸显出来，这正好解释了为什么只有孤立的高分事件呈现信号。
+
+第二，\textbf{度量单元与 A 股快讯的语言结构不匹配}（事后诊断，有待检验）。ELKDL 的度量单元是"指令句中的动词与修饰语"，天然适合政策文本；而 A 股快讯中大量信息以数字、价格和公司公告的体例表达。理论驱动的词表补丁，在已知群组样本的行业类事件中只覆盖了 14\%，说明问题不是缺几个词，而是度量单元本身对不上。若要真正迁移，度量单元需要从"政策动词"扩展到"对象 + 变化方向 + 幅度"的数值三元组。
+
+第三，\textbf{意外度的缺失}（在本文的代理下未获支持）。理论上，市场只对意外部分定价（Bernanke and Kuttner，2005），而正式发布的政策可能早已被预期。但 5 天文本相似度这一代理既没有让分数与反应挂钩，也没有显示正式动作更"旧"。A 股政策从会议定调、部委表态、征求意见到正式印发往往历时数周到数月，超出了 5 天的回看窗口，因此这一解释在合适的时间尺度上仍未被检验，而不是已被证实。
+
+第四，\textbf{测量噪声}。在窗口语料中，分数与正文长度的 Spearman 相关约为 0.46，长文更容易碰巧命中词库。但只看正文导语的修正虽然降低了长度相关，却也削弱了已知群组区分度，说明长度相关中有一部分反映的是真实重要性，因为正式发布的文件往往篇幅更长。
+
+第五，\textbf{检验粒度的限制}。日收盘价无法区分盘中与盘后信息，行业 ETF 只是板块的近似，市场层只有 60 个交易日。这些限制意味着"未检出"不等于"不存在"，但不足以推翻中低分段的结论，因为那里的样本（2,100 个观测、60 个簇）已满足事先的检验力规划。
+
+\subsection{对量化交易研究的启示}
+首先，\textbf{数据采集方式决定了有效样本量}。一期的 133 个观测看似不少，实际只有 5 个交易日簇，有效样本只有 30—50。在量化研究中，应先按设计效应规划样本，再谈显著与否。其次，\textbf{预注册让推断可以审计}。本文每一轮检验都以版本库的提交时间证明"判据先于结果"，这使阴性结果同样可信，也让最终"有条件迁移"的结论不依赖于事后挑选。这与 Harvey et al.（2016）、Jensen et al.（2023）、Goyal et al.（2024）所倡导的研究规范一致。最后，\textbf{阴性结果本身有价值}：它把"这个信号能不能用"的问题，转化为"在什么条件下能用、为什么"的问题，并为下一步改造指明了方向。
+
+\subsection{对数字经济与科技金融的启示}
+在"数据要素$\times$"与科技金融的政策背景下，新闻、公告等文本数据正被当作投研的生产要素。本文的结果提示，数据要素要真正产生乘数效应，前提是其衍生指标经过效度认证：一个在源领域被验证过的测度，换了场景就需要重新检验。可解释的规则型评分有零推理成本、证据链可审计的优点，适合作为监管科技与智能投研中的第一道筛选；但它的覆盖面受度量单元限制。基于大模型的评分覆盖更广，却面临前视偏差与可解释性问题（Glasserman and Lin，2023）。两者的结合，例如以知识库保证可解释性、以大模型补充数值事实的抽取，是一个值得探索的方向。此外，金融科技研究采用注册报告与预注册（Goldstein et al.，2019），有助于减少数据驱动工具"回测漂亮、实盘失效"的问题，这一点对正在快速发展的智能投研行业同样适用。
+
+\section{结论与局限}
+本文检验了一套由政策文本测度方法迁移而来的事件显著性评分在 A 股财经快讯场景中的效度。结论可以概括为四句话：\textbf{能迁移的}，是识别少数重大政策事件的粗粒度筛选能力；\textbf{不能迁移的}，是连续分数与市场反应大小的对应关系；\textbf{原因}主要在于快讯的高密度，以及政策动词这一度量单元与快讯数字型表达的不匹配，而不在于权重设定；\textbf{下一步}需要在新的数据窗口上复制顶端信号，并把度量单元扩展到数值变化。
+
+本文有以下局限。第一，已知群组检验的标注由 AI 完成，专家独立评分（M3）尚未开展。第二，所有市场检验共用 2026 年 7—10 月这一个窗口，多轮检验存在分叉路径风险，本文以预注册和"待复制"约定加以控制，但不能完全消除。第三，日频收盘价与行业 ETF 代理限制了检验粒度。第四，项目早期的行情数据源因接口受限而更换。第五，大模型解析的方向分没有纳入本文检验。第六，笔者同时是该工具的开发者，存在利益冲突，本文以预注册、公开代码与完整报告阴性结果来缓解这一问题。
+
+未来研究可以沿三个方向展开：一是利用已经上线的每日定时抓取，在 2026 年 10 月 12 日之后的新窗口累积约 70—90 个交易日，按相同判据复制孤立高分事件检验；二是开发"对象 + 变化方向 + 幅度"的数值三元组抽取，替代政策动词作为度量单元；三是利用快讯自带的个股代码开展公司层检验，因为单只股票的新闻密度远低于行业。
+
+\section*{参考文献}
+\noindent\hangindent=2em [1] 丁宝根, 方羽, 胡海. 基于PMC指数模型的教育数字化政策量化评价[J]. 现代教育技术, 2026, 36(3): 91-100.\par
+\noindent\hangindent=2em [2] 冯迅, 武楷彪, 柳苏洋, 董瑜. 基于知识增强大模型的政策模糊性测度方法研究[J/OL]. 图书情报工作, 2026.\par
+\noindent\hangindent=2em [3] 黄益平, 黄卓. 中国的数字金融发展：现在与未来[J]. 经济学(季刊), 2018, 17(4).\par
+\noindent\hangindent=2em [4] 姜富伟, 胡逸驰, 黄楠. 央行货币政策报告文本信息、宏观经济与股票市场[J]. 金融研究, 2021(6): 95-115.\par
+\noindent\hangindent=2em [5] 姜富伟, 孟令超, 唐国豪. 媒体文本情绪与股票回报预测[J]. 经济学(季刊), 2021, 21(4): 1323-1344.\par
+\noindent\hangindent=2em [6] 林建浩, 孙乐轩. 大语言模型与经济金融文本分析[J]. 计量经济学报, 2025, 5(1).\par
+\noindent\hangindent=2em [7] 游家兴, 吴静. 沉默的螺旋：媒体情绪与资产误定价[J]. 经济研究, 2012(7): 141-152.\par
+\noindent\hangindent=2em [8] 国家数据局等. "数据要素$\times$"三年行动计划（2024—2026年）[Z]. 国数政策〔2023〕11号.\par
+\noindent\hangindent=2em [9] 中华人民共和国证券法（2019年修订）[Z]. 第八十条.\par
+\noindent\hangindent=2em [10] Adcock R, Collier D. Measurement validity: A shared standard for qualitative and quantitative research[J]. American Political Science Review, 2001, 95(3): 529-546.\par
+\noindent\hangindent=2em [11] Baker S R, Bloom N, Davis S J. Measuring economic policy uncertainty[J]. Quarterly Journal of Economics, 2016, 131(4): 1593-1636.\par
+\noindent\hangindent=2em [12] Basic Inc. v. Levinson, 485 U.S. 224 (1988).\par
+\noindent\hangindent=2em [13] Beaver W H. The information content of annual earnings announcements[J]. Journal of Accounting Research, 1968, 6(Supplement): 67-92.\par
+\noindent\hangindent=2em [14] Bernanke B S, Kuttner K N. What explains the stock market's reaction to Federal Reserve policy?[J]. Journal of Finance, 2005, 60(3): 1221-1257.\par
+\noindent\hangindent=2em [15] Boehmer E, Musumeci J, Poulsen A B. Event-study methodology under conditions of event-induced variance[J]. Journal of Financial Economics, 1991, 30(2): 253-272.\par
+\noindent\hangindent=2em [16] Bollen K, Lennox R. Conventional wisdom on measurement: A structural equation perspective[J]. Psychological Bulletin, 1991, 110(2): 305-314.\par
+\noindent\hangindent=2em [17] Boudoukh J, Feldman R, Kogan S, Richardson M. Information, trading, and volatility: Evidence from firm-specific news[J]. Review of Financial Studies, 2019, 32(3): 992-1033.\par
+\noindent\hangindent=2em [18] Cameron A C, Miller D L. A practitioner's guide to cluster-robust inference[J]. Journal of Human Resources, 2015, 50(2): 317-372.\par
+\noindent\hangindent=2em [19] Chan W S. Stock price reaction to news and no-news: Drift and reversal after headlines[J]. Journal of Financial Economics, 2003, 70(2): 223-260.\par
+\noindent\hangindent=2em [20] Chen Y, Kelly B, Xiu D. Expected returns and large language models[R]. Working Paper, 2023.\par
+\noindent\hangindent=2em [21] Cronbach L J, Meehl P E. Construct validity in psychological tests[J]. Psychological Bulletin, 1955, 52(4): 281-302.\par
+\noindent\hangindent=2em [22] Dawes R M. The robust beauty of improper linear models in decision making[J]. American Psychologist, 1979, 34(7): 571-582.\par
+\noindent\hangindent=2em [23] Diamantopoulos A, Winklhofer H M. Index construction with formative indicators: An alternative to scale development[J]. Journal of Marketing Research, 2001, 38(2): 269-277.\par
+\noindent\hangindent=2em [24] Glasserman P, Lin C. Assessing look-ahead bias in stock return predictions generated by GPT sentiment analysis[R]. arXiv:2309.17322, 2023.\par
+\noindent\hangindent=2em [25] Goldstein I, Jiang W, Karolyi G A. To FinTech and beyond[J]. Review of Financial Studies, 2019, 32(5): 1647-1661.\par
+\noindent\hangindent=2em [26] Goyal A, Welch I, Zafirov A. A comprehensive 2022 look at the empirical performance of equity premium prediction[J]. Review of Financial Studies, 2024, 37(11): 3490-3557.\par
+\noindent\hangindent=2em [27] Harvey C R, Liu Y, Zhu H. …and the cross-section of expected returns[J]. Review of Financial Studies, 2016, 29(1): 5-68.\par
+\noindent\hangindent=2em [28] Hirshleifer D, Lim S S, Teoh S H. Driven to distraction: Extraneous events and underreaction to earnings news[J]. Journal of Finance, 2009, 64(5): 2289-2325.\par
+\noindent\hangindent=2em [29] Hirshleifer D, Teoh S H. Limited attention, information disclosure, and financial reporting[J]. Journal of Accounting and Economics, 2003, 36(1-3): 337-386.\par
+\noindent\hangindent=2em [30] Huang Y, Luk P. Measuring economic policy uncertainty in China[J]. China Economic Review, 2020, 59: 101367.\par
+\noindent\hangindent=2em [31] Jensen T I, Kelly B, Pedersen L H. Is there a replication crisis in finance?[J]. Journal of Finance, 2023, 78(5): 2465-2518.\par
+\noindent\hangindent=2em [32] Jöreskog K G, Goldberger A S. Estimation of a model with multiple indicators and multiple causes of a single latent variable[J]. Journal of the American Statistical Association, 1975, 70(351): 631-639.\par
+\noindent\hangindent=2em [33] Kelly B, Xiu D. Financial machine learning[J]. Foundations and Trends in Finance, 2023, 13(3-4): 205-363.\par
+\noindent\hangindent=2em [34] Kim A G, Muhn M, Nikolaev V V. Bloated disclosures: Can ChatGPT help investors process information?[R]. arXiv:2306.10224, 2023.\par
+\noindent\hangindent=2em [35] Kim O, Verrecchia R E. Trading volume and price reactions to public announcements[J]. Journal of Accounting Research, 1991a, 29(2): 302-321.\par
+\noindent\hangindent=2em [36] Kim O, Verrecchia R E. Market reaction to anticipated announcements[J]. Journal of Financial Economics, 1991b, 30(2): 273-309.\par
+\noindent\hangindent=2em [37] Kolari J W, Pynnönen S. Event study testing with cross-sectional correlation of abnormal returns[J]. Review of Financial Studies, 2010, 23(11): 3996-4025.\par
+\noindent\hangindent=2em [38] Li Y, Wang S, Ding H, Chen H. Large language models in finance: A survey[C]//Proceedings of the Fourth ACM International Conference on AI in Finance. New York, 2023.\par
+\noindent\hangindent=2em [39] Lopez-Lira A, Tang Y. Can ChatGPT forecast stock price movements? Return predictability and large language models[R]. arXiv:2304.07619, 2023.\par
+\noindent\hangindent=2em [40] Loughran T, McDonald B. When is a liability not a liability? Textual analysis, dictionaries, and 10-Ks[J]. Journal of Finance, 2011, 66(1): 35-65.\par
+\noindent\hangindent=2em [41] Nosek B A, Ebersole C R, DeHaven A C, Mellor D T. The preregistration revolution[J]. Proceedings of the National Academy of Sciences, 2018, 115(11): 2600-2606.\par
+\noindent\hangindent=2em [42] Pound J, Zeckhauser R. Clearly heard on the street: The effect of takeover rumors on stock prices[J]. Journal of Business, 1990, 63(3): 291-308.\par
+\noindent\hangindent=2em [43] Roll R. R$^{2}$[J]. Journal of Finance, 1988, 43(3): 541-566.\par
+\noindent\hangindent=2em [44] Searle J R. A classification of illocutionary acts[J]. Language in Society, 1976, 5(1): 1-23.\par
+\noindent\hangindent=2em [45] Tetlock P C. Giving content to investor sentiment: The role of media in the stock market[J]. Journal of Finance, 2007, 62(3): 1139-1168.\par
+\noindent\hangindent=2em [46] Tetlock P C. All the news that's fit to reprint: Do investors react to stale information?[J]. Review of Financial Studies, 2011, 24(5): 1481-1512.\par
+\noindent\hangindent=2em [47] TSC Industries, Inc. v. Northway, Inc., 426 U.S. 438 (1976).\par
+\noindent\hangindent=2em [48] Wainer H. Estimating coefficients in linear models: It don't make no nevermind[J]. Psychological Bulletin, 1976, 83(2): 213-217.\par
+\noindent\hangindent=2em [49] Wu S, İrsoy O, Lu S, et al. BloombergGPT: A large language model for finance[R]. arXiv:2303.17564, 2023.\par
+\section*{附录 A　复现说明}
+全部代码与研究文档位于项目仓库（feature/v1 分支）。在项目根目录依次运行：\texttt{python3 -m scripts.backfill\_eastmoney}（回填新闻）、\texttt{python3 scripts/m2\_event\_study.py fetch --refresh}（行情）、\texttt{python3 -m scripts.m2prime\_event\_study}（M2′）与 \texttt{--mapping bk}（M2″）、\texttt{python3 -m scripts.m2c\_clean\_window}（M2c）、\texttt{python3 -m scripts.compute\_novelty} 与 \texttt{python3 -m scripts.m2n\_novelty}（H9/H10）、\texttt{python3 -m scripts.compute\_score\_v3} 与 \texttt{python3 -m scripts.eval\_score\_v3}（v3）、\texttt{python3 -m scripts.theory\_diagnostics}（权重敏感性等）。全部判据与结果见研究文档《评分体系理论前提修订稿》§6、§10—§20，提交时间线见表 2。
+
+\end{document}

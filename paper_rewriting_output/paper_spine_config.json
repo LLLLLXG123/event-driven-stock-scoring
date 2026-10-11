@@ -1,0 +1,26 @@
+{
+  "workflow": "build_from_materials",
+  "scene": "journal",
+  "tier": "pro",
+  "output_language": "zh",
+  "target_name": "量化交易课程论文（期刊实证体例；融合数字经济、科技金融视角）",
+  "materials_dir": "docs/, scripts/, validation/, config/（详见 source_map.md）",
+  "draft_path": "",
+  "user_motivation": "检验从政策文本移植来的 ELKDL 事件显著性评分体系能否用于 A 股事件评分，并对结果给出合理解释",
+  "official_urls": [],
+  "special_requirements": [
+    "以量化交易为主线，引入数字经济、科技金融相关内容（用户 2026-10-11 指定）",
+    "所有数字、统计量只取自项目已有结果与提交记录，不编造、不重算以外的新结论",
+    "引用只用联网核实过的文献；经典事件研究与测量理论文献为理论锚点，近三年文献补充前沿（对 80% 近三年比例的偏离见 citation_support_bank.md 说明）",
+    "本机无 TeX/pandoc：LaTeX 只生成源码不编译；Word 用 python-docx 生成"
+  ],
+  "word_output": "docx",
+  "translation_package": "none",
+  "reference_mode": "local_first",
+  "reference_paths": [
+    "docs/",
+    "C:/Users/asus/OneDrive/Desktop/智慧同城化网络构建/资料/精读的六篇文章/",
+    "C:/Users/asus/OneDrive/Desktop/计量经济学结课个人论文/"
+  ],
+  "citation_target_count": 20
+}
