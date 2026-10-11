@@ -186,3 +186,38 @@ def test_paginate_empty_list():
     visible, remaining = paginate_events([], 30)
     assert visible == []
     assert remaining == 0
+
+
+from securities.views import base_score, materiality_tier, tier_counts
+
+TH = {"major": 6.05, "notable": 3.50}
+
+
+def test_base_score_prefers_timeliness_base():
+    """档位按重要性原分算，不受时效衰减影响。"""
+    e = make_event(score=2.0)
+    e.score_detail = {"_timeliness": {"base": 7.0, "freshness": 0.3}}
+    assert base_score(e) == 7.0
+    assert base_score(make_event(score=4.2)) == 4.2
+
+
+def test_materiality_tier_boundaries_inclusive():
+    assert materiality_tier(6.05, TH) == "重大"
+    assert materiality_tier(6.04, TH) == "值得关注"
+    assert materiality_tier(3.50, TH) == "值得关注"
+    assert materiality_tier(3.49, TH) == "一般"
+    assert materiality_tier(0.0, TH) == "一般"
+
+
+def test_filter_by_tiers_uses_base_score():
+    hi, mid, lo = make_event(id=1, score=1.0), make_event(id=2, score=4.0), make_event(id=3, score=1.0)
+    hi.score_detail = {"_timeliness": {"base": 8.0}}       # 时效衰减后排序分低，但仍属重大
+    got = filter_events([hi, mid, lo], analyzed_ids=set(), tiers={"重大"}, tier_thresholds=TH)
+    assert [e.id for e in got] == [1]
+    got = filter_events([hi, mid, lo], analyzed_ids=set(), tiers=None, tier_thresholds=TH)
+    assert len(got) == 3
+
+
+def test_tier_counts_ordered():
+    evs = [make_event(id=i, score=s) for i, s in enumerate([7.0, 4.0, 4.5, 1.0])]
+    assert tier_counts(evs, TH) == {"重大": 1, "值得关注": 2, "一般": 1}

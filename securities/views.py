@@ -17,12 +17,40 @@ def direction_info(score: float, strong: float = 2.0) -> Tuple[str, str]:
     return "中性/影响有限", "neu"
 
 
+TIER_ORDER = ["重大", "值得关注", "一般"]
+
+
+def base_score(e: NewsEvent) -> float:
+    """重要性原分：有时效拆解时取 _timeliness.base（时效只影响排序，不影响档位）。"""
+    t = (e.score_detail or {}).get("_timeliness") or {}
+    return float(t.get("base", e.score))
+
+
+def materiality_tier(score: float, thresholds: Dict[str, float]) -> str:
+    """原分 → 显著性档位。阈值见 config/scoring.yaml 的 tiers（理论修订稿 §15.4 第 1 项）：
+    重大 = 窗口内前 1%（M2c 高分线），值得关注 = 前 10%，其余一般。边界含等号。"""
+    if score >= thresholds["major"]:
+        return "重大"
+    if score >= thresholds["notable"]:
+        return "值得关注"
+    return "一般"
+
+
+def tier_counts(events: List[NewsEvent], thresholds: Dict[str, float]) -> Dict[str, int]:
+    """各档位事件数，按 TIER_ORDER 排列（概览用）。"""
+    c = Counter(materiality_tier(base_score(e), thresholds) for e in events)
+    return {t: c.get(t, 0) for t in TIER_ORDER}
+
+
 def filter_events(events: List[NewsEvent], analyzed_ids: Set[int],
                   keyword: str = "", score_range: Tuple[float, float] = (0.0, 10.0),
                   only_analyzed: bool = False,
                   sources: Optional[Set[str]] = None,
-                  date_range: Optional[Tuple[date, date]] = None) -> List[NewsEvent]:
-    """按左栏条件过滤，保持原排序。sources/date_range 为 None 表示不过滤该项。"""
+                  date_range: Optional[Tuple[date, date]] = None,
+                  tiers: Optional[Set[str]] = None,
+                  tier_thresholds: Optional[Dict[str, float]] = None) -> List[NewsEvent]:
+    """按左栏条件过滤，保持原排序。sources/date_range/tiers 为 None 表示不过滤该项。
+    tiers 按重要性原分判档（需同时传 tier_thresholds）。"""
     kw = (keyword or "").strip().lower()
     lo, hi = score_range
     out = []
@@ -33,6 +61,9 @@ def filter_events(events: List[NewsEvent], analyzed_ids: Set[int],
             continue
         if only_analyzed and e.id not in analyzed_ids:
             continue
+        if tiers is not None and tier_thresholds is not None:
+            if materiality_tier(base_score(e), tier_thresholds) not in tiers:
+                continue
         if sources is not None:
             # source 可能是合并值（"财联社/东方财富"），拆开后任一命中即保留
             if not set(str(e.source or "").split("/")) & sources:

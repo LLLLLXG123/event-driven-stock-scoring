@@ -1,6 +1,5 @@
 from datetime import date, datetime
 
-import pandas as pd
 import streamlit as st
 import yaml
 
@@ -10,8 +9,8 @@ from securities.export import events_to_csv, events_to_markdown
 from securities.live_news import build_news_html, latest_news
 from securities.scoring import apply_timeliness, half_life_map, load_knowledge_base
 from securities.scroll import NOOP_HTML, build_scroll_into_view_html
-from securities.views import (direction_info, filter_events, overview_stats,
-                              paginate_events)
+from securities.views import (TIER_ORDER, base_score, direction_info, filter_events,
+                              materiality_tier, overview_stats, paginate_events, tier_counts)
 
 st.set_page_config(page_title="事件驱动选股", layout="wide")
 
@@ -49,6 +48,22 @@ def _default_half_life() -> float:
         return float((cfg.get("thresholds") or {}).get("default_half_life_days", 14))
     except (OSError, ValueError, TypeError):
         return 14.0
+
+
+def _tier_thresholds() -> dict:
+    """显著性档位阈值，读 config/scoring.yaml 的 tiers（修订稿 §15.4 第 1 项）。"""
+    try:
+        with open("config/scoring.yaml", encoding="utf-8") as f:
+            cfg = yaml.safe_load(f) or {}
+        t = cfg.get("tiers") or {}
+        return {"major": float(t.get("major", 6.05)), "notable": float(t.get("notable", 3.50))}
+    except (OSError, ValueError, TypeError):
+        return {"major": 6.05, "notable": 3.50}
+
+
+TIERS = _tier_thresholds()
+# 档位在列表中的写法：重大用主色加粗，其余纯文本（克制，不加色块/emoji）
+TIER_MARKUP = {"重大": ":blue[**重大**]", "值得关注": "值得关注", "一般": "一般"}
 
 
 @st.cache_resource
@@ -137,7 +152,7 @@ def render_event_list(filtered, analyzed_ids):
     visible, remaining = paginate_events(filtered, st.session_state.visible_count)
     for e in visible:
         expanded = e.id == st.session_state.expanded_id
-        meta = f"{e.source} · {e.publish_time} · 权重 {e.score:.1f}"
+        meta = f"{TIER_MARKUP[materiality_tier(base_score(e), TIERS)]} · {e.source} · {e.publish_time}"
         if e.id in analyzed_ids:
             meta += " · :blue[已解析]"
         st.button(
@@ -193,7 +208,9 @@ def analyze_on_demand(event):
 def render_detail(event, container):
     """在卡片下方的容器里渲染事件详情。"""
     with container:
-        top = f"{event.source} · {event.publish_time} · 权重 {event.score:.1f}"
+        base = base_score(event)
+        top = (f"显著性 {materiality_tier(base, TIERS)}（重要性 {base:.1f}）· "
+               f"{event.source} · {event.publish_time}")
         if event.url:
             top += f" · [查看原文 ↗]({event.url})"
         st.markdown(top)
@@ -212,7 +229,7 @@ def render_detail(event, container):
                 st.caption(
                     f"时效：重要性 {t['base']:.1f} × 新鲜度 {t['freshness']:.2f}"
                     f"（{age_txt}，半衰期 {int(t['half_life_days'])} 天）"
-                    f"= 权重 {event.score:.1f}")
+                    f"= 排序分 {event.score:.1f}")
         with st.expander("新闻原文", expanded=False):
             st.write(event.content)
 
@@ -273,8 +290,12 @@ def render_live_news():
 # ---------- 顶部栏：左上角说明气泡 + 标题 ----------
 with st.popover("说明"):
     st.markdown(
-        "- **权重**：事件重要性 0~10 分，由主体层级、动作强度、事件类型、"
-        "影响范围四个维度加权而得（词库见 `config/knowledge_base.yaml`）。\n"
+        "- **显著性档位**：重大（约前 1%）/ 值得关注（约前 10%）/ 一般。由主体层级、动作强度、"
+        "事件类型、影响范围四个维度的知识库规则打分后分档（词库见 `config/knowledge_base.yaml`）；"
+        "展开详情可见重要性原分与命中依据。\n"
+        "- **怎么理解档位**：已知群组检验通过；市场检验显示中低分段的分差与股价反应无关，"
+        "只有最顶端事件伴随更大反应的迹象（待新数据复制）。所以请把档位当作"
+        "「值不值得先看」的筛选，而不是对涨跌幅度的预测。\n"
         "- **短期情绪**：对未来约 1–5 个交易日情绪面的影响，-5（利空）~ +5（利好）。\n"
         "- **长期趋势**：对基本面/趋势的影响，-5 ~ +5。\n"
         "- **置信度**：模型对本次判断的把握，0%~100%。\n"
@@ -334,7 +355,8 @@ col_filter, col_list, col_stats = st.columns([1.1, 2.6, 1.2], gap="large")
 with col_filter:
     st.markdown("**筛选**")
     keyword = st.text_input("关键词", placeholder="标题或正文包含…")
-    score_range = st.slider("权重区间", 0.0, 10.0, (0.0, 10.0), step=0.5)
+    picked_tiers = st.multiselect("显著性档位", TIER_ORDER, default=TIER_ORDER)
+    tiers = set(picked_tiers) if picked_tiers and len(picked_tiers) < len(TIER_ORDER) else None
     only_analyzed = st.checkbox("仅看已解析")
     all_sources = sorted({s for e in events
                           for s in str(e.source or "").split("/") if s})
@@ -347,7 +369,7 @@ with col_filter:
     date_range = tuple(picked) if isinstance(picked, tuple) and len(picked) == 2 else None
 
 filtered = filter_events(events, analyzed_ids, keyword=keyword,
-                         score_range=score_range, only_analyzed=only_analyzed,
+                         only_analyzed=only_analyzed, tiers=tiers, tier_thresholds=TIERS,
                          sources=sources, date_range=date_range)
 
 # ---------- 中栏：单列手风琴（fragment 局部 rerun + 滚动锚定，见 B8） ----------
@@ -376,8 +398,9 @@ with col_stats:
     st.caption(f"事件 {stats['total']} 条 · 已解析 {stats['analyzed']} 条 · "
                f"今日新增 {stats['today_new']} 条")
     if stats["total"]:
-        st.markdown("权重分布（横轴为 0~10 分桶）")
-        st.bar_chart(pd.DataFrame({"事件数": stats["score_buckets"]}), height=160)
+        st.markdown("显著性档位")
+        for name, cnt in tier_counts(filtered, TIERS).items():
+            st.caption(f"{name} × {cnt}")
     if stats["hot_chains"]:
         st.markdown("热点产业链")
         for name, cnt in stats["hot_chains"]:
