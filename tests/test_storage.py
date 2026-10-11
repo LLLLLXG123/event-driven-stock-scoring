@@ -242,3 +242,15 @@ def test_get_events_on_date(tmp_path):
     db.save_events([a, b])
     assert [e.title for e in db.get_events_on_date("2026-07-08")] == ["A"]
     assert db.get_events_on_date("2026-07-10") == []
+
+
+def test_update_novelty_roundtrip(tmp_path):
+    """新颖度离线批算后回写（§17）；未计算的为 None，不影响 score。"""
+    db = Storage(str(tmp_path / "t.db"))
+    db.init_db()
+    db.save_events([make_event("A"), make_event("B")])
+    ids = {e.title: e.id for e in db.get_events()}
+    db.update_novelty([(ids["A"], 0.25)])
+    got = {e.title: e for e in db.get_events()}
+    assert got["A"].novelty == 0.25 and got["B"].novelty is None
+    assert got["A"].score == 5.0

@@ -16,6 +16,8 @@ class NewsEvent:
     # 发布方标注的关联证券/板块代码（东财 stockList，如 "1.600519"、"90.BK0481"）；
     # 与标题词典相互独立的映射来源，见理论修订稿 R3 / D2。无则 None。
     related_codes: Optional[List[str]] = None
+    # 新颖度 ∈ [0,1]：1 − 与此前 5 天库内新闻的最大文本相似度（§17，离线批算回写）。未算为 None。
+    novelty: Optional[float] = None
 
 
 @dataclass

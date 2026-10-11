@@ -59,6 +59,7 @@ class Storage:
             """)
             self._ensure_column(c, "events", "score_detail", "TEXT")
             self._ensure_column(c, "events", "related_codes", "TEXT")
+            self._ensure_column(c, "events", "novelty", "REAL")
             self._ensure_column(c, "analyses", "short_term_reason", "TEXT")
             self._ensure_column(c, "analyses", "long_term_reason", "TEXT")
 
@@ -168,6 +169,11 @@ class Storage:
             ).fetchall()
         return [self._row_to_event(r) for r in rows]
 
+    def update_novelty(self, pairs):
+        """批量回写新颖度 [(event_id, novelty)]（§17 离线计算；不触碰 score）。"""
+        with self._conn() as c:
+            c.executemany("UPDATE events SET novelty=? WHERE id=?", [(v, i) for i, v in pairs])
+
     def update_event_source(self, event_id: int, source: str):
         """跨源判重后补写合并源名（如 "东方财富/财联社"）。"""
         with self._conn() as c:
@@ -183,4 +189,5 @@ class Storage:
             fetched_at=r["fetched_at"], score=r["score"],
             score_detail=json.loads(detail) if detail else None,
             related_codes=json.loads(codes) if codes else None,
+            novelty=r["novelty"] if "novelty" in r.keys() else None,
         )
